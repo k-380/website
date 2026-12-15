@@ -1,0 +1,79 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>喫茶 余白 • Lo-fi Mixer</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:790px;background:#171c20;color:#f6e8cd;font:15px system-ui;padding:20px}header,section,label,footer{display:flex;align-items:center;justify-content:space-between}small,footer{color:#b8bdb4;font-size:12px;letter-spacing:1px}section{background:linear-gradient(118deg,#754137,#392b30);padding:20px;border-radius:17px;margin:18px 0;position:relative;overflow:hidden}h1{font: bold 26px serif;margin:9px 0 18px}i{width:min(32vw,180px);aspect-ratio:1;background:radial-gradient(circle,#171c20 2%,#edac75 2% 23%,transparent 24%),repeating-radial-gradient(#14181a 0 2px,#252729 3px 4px);border-radius:100%;box-shadow:0 6px 16px #0006;position:relative;animation:spin 6s linear infinite paused}i:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 20%,#fff2,transparent 35%,transparent 70%,#fff2,transparent 85%)}@keyframes spin{to{transform:rotate(360deg)}}button{cursor:pointer;color:inherit;background:#262e32;border:1px solid #475052;padding:10px 13px;border-radius:24px;font:inherit;font-size:13px}button:hover,button.active{border-color:#f1b382;color:#ffc594}#play{background:#ffbd88;color:#222;border:none;font-weight:bold;padding:12px 26px}nav,footer{display:flex;flex-wrap:wrap;gap:6px}main{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;margin:16px 0}article{min-width:0;border-top:1px solid #394044;padding-top:10px}output{color:#90d2c0;font:14px monospace}input{width:100%;margin:3px 0;height:30px;accent-color:#94cebb}p{color:#adb8b9;font-size:13px}footer input{width:94px}@media(max-width:500px){body{padding:14px}main{gap:6px 16px}label{font-size:13px}section{padding:16px}button{padding:9px}output{font-size:12px}}
+</style>
+<header><b>喫茶　余白</b><small>LO-FI HIP HOP　/　01</small></header>
+<section><div><small id="state">READY　 •　 4/4</small><h1 id="titleText"></h1><button id="play">▶　再生</button></div><i></i></section>
+<nav></nav><main></main>
+<footer><button id="save">配合を保存</button><button id="read">呼び出す</button><label>音量　<input type="range" id="vol" value="42"></label></footer>
+<p id="msg">演奏中も調整できます。保存先はこのブラウザの1枠です。</p>
+<script>
+const $=s=>document.querySelector(s), presets={'日曜の午後':[78,32,67,58,48,52,60,24,25,12],'昔は尖っていた':[92,57,91,78,77,36,90,13,12,5],'最後の自尊心':[66,18,16,35,13,86,26,65,47,36],'雨宿り':[72,39,44,48,36,73,44,51,34,78]}
+let p,ctx,bus,air,filter,master,echo,timer,time,step=0,buf,run=false
+const controls='テンポ スウィング ドラム ベース 旋律の密度 音の丸み 明るい和音 残響 テープの揺れ 雨音'.split(' ')
+controls.forEach((name,j)=>{
+ let el=document.createElement('article')
+ el.innerHTML='<label for="s'+j+'">'+name+'<output></output></label><input id="s'+j+'" type="range" min="'+(j?0:55)+'" max="'+(j?100:105)+'">'
+ $('main').append(el)
+ el.querySelector('input').oninput=e=>{p[j]=+e.target.value;display('自分の配合')}
+})
+function display(name){
+ $('#titleText').textContent=name
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.textContent===name))
+ p.forEach((v,j)=>{$('#s'+j).value=v;document.querySelectorAll('output')[j].value=v+(j?'%':' BPM')})
+ if(ctx){
+ for(let [a,v] of [[master.gain,$('#vol').value*.011],[filter.frequency,9500*Math.pow(.07,p[5]/100)],[echo.gain,p[7]*.005],[air.gain,p[9]*.0015]])a.setTargetAtTime(v,ctx.currentTime,.04)
+ }
+}
+for(let name in presets){let b=document.createElement('button');b.textContent=name;b.onclick=()=>{p=presets[name].slice();display(name)};$('nav').append(b)}
+$('nav button').click()
+$('#vol').oninput=()=>display($('#titleText').textContent)
+$('#save').onclick=()=>{try{localStorage.yohaku=JSON.stringify(p);$('#msg').textContent='配合を保存しました。'}catch{$('#msg').textContent='このブラウザでは保存できません。'}}
+$('#read').onclick=()=>{try{let a=JSON.parse(localStorage.yohaku);if(a.length!==10)throw 0;p=a;display('保存した配合');$('#msg').textContent='保存した配合を読み込みました。'}catch{$('#msg').textContent='保存した配合が見つかりません。'}}
+function init(){
+ ctx=new AudioContext();bus=ctx.createGain();filter=ctx.createBiquadFilter();master=ctx.createGain();echo=ctx.createGain();air=ctx.createGain()
+ let d=ctx.createDelay(),fb=ctx.createGain(),lim=ctx.createDynamicsCompressor()
+ d.delayTime.value=.39;fb.gain.value=.39;lim.threshold.value=-14
+ bus.connect(filter).connect(lim).connect(master).connect(ctx.destination)
+ filter.connect(d).connect(fb).connect(d);d.connect(echo).connect(lim)
+ buf=ctx.createBuffer(1,ctx.sampleRate*6,ctx.sampleRate)
+ let data=buf.getChannelData(0);for(let k=0;k<data.length;k++)data[k]=Math.random()*2-1
+ let rain=ctx.createBufferSource(),bp=ctx.createBiquadFilter();rain.buffer=buf;rain.loop=true;bp.type='bandpass';bp.frequency.value=1200;bp.Q.value=.45;rain.connect(bp).connect(air).connect(lim);rain.start()
+ display($('#titleText').textContent)
+}
+function hit(t,f,v,len,kind='sine',attack=.006){
+ if(!v)return
+ let noise=kind==='noise',o=noise?ctx.createBufferSource():ctx.createOscillator(),g=ctx.createGain()
+ if(noise){o.buffer=buf;let h=ctx.createBiquadFilter();h.type='highpass';h.frequency.value=f;o.connect(h).connect(g)}
+ else{o.type=kind==='kick'?'sine':kind;o.frequency.value=f
+ if(kind==='kick')o.frequency.exponentialRampToValueAtTime(48,t+.09)
+ else for(let k=0;k<=Math.ceil(len*12);k++)o.detune.linearRampToValueAtTime(p[8]*(.18*Math.sin(4*(t+k/12))+.06*Math.sin(21*(t+k/12))),t+k/12)
+ o.connect(g)}
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+attack);g.gain.exponentialRampToValueAtTime(.00001,t+len);g.connect(bus)
+ if(noise)o.start(t,Math.random()*5);else o.start(t);o.stop(t+len+.01)
+}
+const hz=n=>440*2**((n-69)/12),bright=[[41,57,60,64,67],[40,55,59,62,67],[38,53,57,60,64],[43,53,57,59,64]],dark=[[33,55,59,60,64],[40,55,59,62,66],[38,53,57,60,64],[40,56,59,62,65]]
+let chord
+function tick(){
+ if(time<ctx.currentTime)time=ctx.currentTime+.03
+ while(time<ctx.currentTime+.14){
+ let s=step%16,b=Math.floor(step/16),q=15/p[0],t=time+(s%2?p[1]*.0038*q:0),dr=p[2]/100
+ if(!s){chord=(Math.random()*100<p[6]?bright:dark)[b%4];$('#state').textContent='ON AIR　 •　 BAR '+(b+1)}
+ if([0,10].includes(s)||s===7&&b%2)hit(t,139,.47*dr,.43,'kick',.002)
+ if(s===4||s===12){hit(t+.018,1150,.21*dr,.24,'noise');hit(t+.018,183,.12*dr,.15)}
+ if(!(s%2)||Math.random()<.23)hit(t+.009,6300,(s%4?.085:.055)*dr,.09,'noise',.002)
+ if(!s||s===7||s===10)hit(t,hz(chord[0]+(s===7?12:0)),p[3]*.0032,q*(s===7?3:7),'sine',.02)
+ if(!s||s===10)chord.slice(1).forEach((n,j)=>{
+ let a=t+j*.012;hit(a,hz(n),s?.034:.058,s?1.8:3.6,'triangle',.023);hit(a,hz(n+12),.014,.52)})
+ if((s%2===0||s===7||s===13)&&Math.random()<p[4]*.007){
+ let n=chord[1+Math.floor(Math.random()*4)]+12
+ hit(t+.02,hz(n),.082,1.7,'sine',.014);hit(t+.02,hz(n+12),.016,.32)}
+ time+=q;step++
+ }}
+$('#play').onclick=async()=>{
+ if(!ctx)init()
+ if(run){clearInterval(timer);await ctx.suspend();$('#state').textContent='PAUSED　 •　 4/4'}
+ else{await ctx.resume();time=Math.max(time||0,ctx.currentTime+.04);$('#state').textContent='ON AIR';tick();timer=setInterval(tick,30)}
+ run=!run;$('#play').textContent=run?'Ⅱ　一時停止':'▶　再生';$('i').style.animationPlayState=run?'running':'paused'
+}
+</script></html>

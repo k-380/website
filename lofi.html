@@ -6,12 +6,12 @@
 <section><div><small id="state">READY　 •　 4/4</small><h1 id="titleText"></h1><button id="play">▶　再生</button></div><i></i></section>
 <nav></nav><main></main>
 <footer><button id="save">配合を保存</button><button id="read">呼び出す</button><label>音量　<input type="range" id="vol" value="42"></label></footer>
-<p id="msg">演奏中も調整できます。使用音数は1小節内の旋律の音級候補数（オクターブ違いを除く）。波形・倍音・アタックは旋律に適用されます。保存先はこのブラウザの1枠です。</p>
+<p id="msg">演奏中も調整できます。使用音数は1小節内の旋律の音級候補数（オクターブ違いを除く）。波形・倍音・アタックは旋律に適用されます。レコードノイズはプチプチ音、アンプノイズはサー音と低いハム音です。保存先はこのブラウザの1枠です。</p>
 <script>
 const $=s=>document.querySelector(s), presets={'日曜の午後':[78,32,67,58,48,52,60,24,25,12],'昔は尖っていた':[92,57,91,78,77,36,90,13,12,5],'最後の自尊心':[66,18,16,35,13,86,26,65,47,36],'雨宿り':[72,39,44,48,36,73,44,51,34,78]}
-let p,ctx,bus,air,filter,master,echo,timer,time,step=0,buf,run=false,lastNote=null
-const controls='テンポ スウィング ドラム ベース 旋律の密度 音の丸み 明るい和音 残響 テープの揺れ 雨音 旋律の複雑さ 使用音数 音色の波形 倍音の強さ アタック'.split(' ')
-const extra=[35,4,0,20,15], waves=['サイン','三角','ノコギリ','矩形'], min=j=>j===0?55:j===11?1:0,max=j=>j===0?105:j===11?7:j===12?3:100
+let p,ctx,bus,air,filter,master,echo,timer,time,step=0,buf,run=false,lastNote=null,vinylGain,ampGain
+const controls='テンポ スウィング ドラム ベース 旋律の密度 音の丸み 明るい和音 残響 テープの揺れ 雨音 旋律の複雑さ 使用音数 音色の波形 倍音の強さ アタック レコードノイズ アンプノイズ'.split(' ')
+const extra=[35,4,0,20,15,0,0], waves=['サイン','三角','ノコギリ','矩形'], min=j=>j===0?55:j===11?1:0,max=j=>j===0?105:j===11?7:j===12?3:100
 const normalize=a=>controls.map((_,j)=>Number.isFinite(a[j])?Math.max(min(j),Math.min(max(j),Math.round(a[j]))):extra[j-10])
 controls.forEach((name,j)=>{
  let el=document.createElement('article')
@@ -24,14 +24,14 @@ function display(name){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.textContent===name))
  p.forEach((v,j)=>{$('#s'+j).value=v;document.querySelectorAll('output')[j].value=j===11?v+' 音':j===12?waves[v]:v+(j?'%':' BPM')})
  if(ctx){
- for(let [a,v] of [[master.gain,$('#vol').value*.011],[filter.frequency,9500*Math.pow(.07,p[5]/100)],[echo.gain,p[7]*.005],[air.gain,p[9]*.0015]])a.setTargetAtTime(v,ctx.currentTime,.04)
+ for(let [a,v] of [[master.gain,$('#vol').value*.011],[filter.frequency,9500*Math.pow(.07,p[5]/100)],[echo.gain,p[7]*.005],[air.gain,p[9]*.0015],[vinylGain.gain,.22*(p[15]/100)**1.5],[ampGain.gain,.055*(p[16]/100)**1.5]])a.setTargetAtTime(v,ctx.currentTime,.04)
  }
 }
 for(let name in presets){let b=document.createElement('button');b.textContent=name;b.onclick=()=>{p=normalize(presets[name]);lastNote=null;display(name)};$('nav').append(b)}
 $('nav button').click()
 $('#vol').oninput=()=>display($('#titleText').textContent)
 $('#save').onclick=()=>{try{localStorage.yohaku=JSON.stringify(p);$('#msg').textContent='配合を保存しました。'}catch{$('#msg').textContent='このブラウザでは保存できません。'}}
-$('#read').onclick=()=>{try{let a=JSON.parse(localStorage.yohaku);if(!Array.isArray(a)||![10,controls.length].includes(a.length)||!a.every(Number.isFinite))throw 0;p=normalize(a);lastNote=null;display('保存した配合');$('#msg').textContent='保存した配合を読み込みました。'}catch{$('#msg').textContent='保存した配合が見つかりません。'}}
+$('#read').onclick=()=>{try{let a=JSON.parse(localStorage.yohaku);if(!Array.isArray(a)||![10,15,controls.length].includes(a.length)||!a.every(Number.isFinite))throw 0;p=normalize(a);lastNote=null;display('保存した配合');$('#msg').textContent='保存した配合を読み込みました。'}catch{$('#msg').textContent='保存した配合が見つかりません。'}}
 function init(){
  ctx=new AudioContext();bus=ctx.createGain();filter=ctx.createBiquadFilter();master=ctx.createGain();echo=ctx.createGain();air=ctx.createGain()
  let d=ctx.createDelay(),fb=ctx.createGain(),lim=ctx.createDynamicsCompressor()
@@ -41,6 +41,15 @@ function init(){
  buf=ctx.createBuffer(1,ctx.sampleRate*6,ctx.sampleRate)
  let data=buf.getChannelData(0);for(let k=0;k<data.length;k++)data[k]=Math.random()*2-1
  let rain=ctx.createBufferSource(),bp=ctx.createBiquadFilter();rain.buffer=buf;rain.loop=true;bp.type='bandpass';bp.frequency.value=1200;bp.Q.value=.45;rain.connect(bp).connect(air).connect(lim);rain.start()
+ vinylGain=ctx.createGain();ampGain=ctx.createGain();vinylGain.gain.value=0;ampGain.gain.value=0;
+ vinylGain.connect(lim);ampGain.connect(lim);
+ // Vinyl surface noise: random short, decaying crackles over a quiet textured bed.
+ const vb=ctx.createBuffer(1,ctx.sampleRate*23,ctx.sampleRate),vd=vb.getChannelData(0);let tail=0;
+ for(let k=0;k<vd.length;k++){if(Math.random()<14/ctx.sampleRate)tail+=(Math.random()<.5?-1:1)*(.15+Math.random()*.75);tail*=Math.exp(-1/(ctx.sampleRate*.0012));vd[k]=Math.max(-1,Math.min(1,tail+(Math.random()*2-1)*.025));}
+ const vinyl=ctx.createBufferSource(),vp=ctx.createBiquadFilter();vinyl.buffer=vb;vinyl.loop=true;vp.type='highpass';vp.frequency.value=350;vinyl.connect(vp).connect(vinylGain);vinyl.start();
+ // Amplifier noise: broadband hiss plus subtle mains hum and its second harmonic.
+ const hiss=ctx.createBufferSource(),hp=ctx.createBiquadFilter(),hg=ctx.createGain();hiss.buffer=buf;hiss.loop=true;hp.type='lowpass';hp.frequency.value=6500;hg.gain.value=.65;hiss.connect(hp).connect(hg).connect(ampGain);hiss.start();
+ for(const [f,v] of [[60,.16],[120,.045]]){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g).connect(ampGain);o.start();}
  display($('#titleText').textContent)
 }
 function hit(t,f,v,len,kind='sine',attack=.006){

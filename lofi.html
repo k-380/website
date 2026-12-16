@@ -6,30 +6,32 @@
 <section><div><small id="state">READY　 •　 4/4</small><h1 id="titleText"></h1><button id="play">▶　再生</button></div><i></i></section>
 <nav></nav><main></main>
 <footer><button id="save">配合を保存</button><button id="read">呼び出す</button><label>音量　<input type="range" id="vol" value="42"></label></footer>
-<p id="msg">演奏中も調整できます。保存先はこのブラウザの1枠です。</p>
+<p id="msg">演奏中も調整できます。使用音数は1小節内の旋律の音級候補数（オクターブ違いを除く）。波形・倍音・アタックは旋律に適用されます。保存先はこのブラウザの1枠です。</p>
 <script>
 const $=s=>document.querySelector(s), presets={'日曜の午後':[78,32,67,58,48,52,60,24,25,12],'昔は尖っていた':[92,57,91,78,77,36,90,13,12,5],'最後の自尊心':[66,18,16,35,13,86,26,65,47,36],'雨宿り':[72,39,44,48,36,73,44,51,34,78]}
-let p,ctx,bus,air,filter,master,echo,timer,time,step=0,buf,run=false
-const controls='テンポ スウィング ドラム ベース 旋律の密度 音の丸み 明るい和音 残響 テープの揺れ 雨音'.split(' ')
+let p,ctx,bus,air,filter,master,echo,timer,time,step=0,buf,run=false,lastNote=null
+const controls='テンポ スウィング ドラム ベース 旋律の密度 音の丸み 明るい和音 残響 テープの揺れ 雨音 旋律の複雑さ 使用音数 音色の波形 倍音の強さ アタック'.split(' ')
+const extra=[35,4,0,20,15], waves=['サイン','三角','ノコギリ','矩形'], min=j=>j===0?55:j===11?1:0,max=j=>j===0?105:j===11?7:j===12?3:100
+const normalize=a=>controls.map((_,j)=>Number.isFinite(a[j])?Math.max(min(j),Math.min(max(j),Math.round(a[j]))):extra[j-10])
 controls.forEach((name,j)=>{
  let el=document.createElement('article')
- el.innerHTML='<label for="s'+j+'">'+name+'<output></output></label><input id="s'+j+'" type="range" min="'+(j?0:55)+'" max="'+(j?100:105)+'">'
+ el.innerHTML='<label for="s'+j+'">'+name+'<output></output></label><input id="s'+j+'" type="range" min="'+min(j)+'" max="'+max(j)+'">'
  $('main').append(el)
  el.querySelector('input').oninput=e=>{p[j]=+e.target.value;display('自分の配合')}
 })
 function display(name){
  $('#titleText').textContent=name
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.textContent===name))
- p.forEach((v,j)=>{$('#s'+j).value=v;document.querySelectorAll('output')[j].value=v+(j?'%':' BPM')})
+ p.forEach((v,j)=>{$('#s'+j).value=v;document.querySelectorAll('output')[j].value=j===11?v+' 音':j===12?waves[v]:v+(j?'%':' BPM')})
  if(ctx){
  for(let [a,v] of [[master.gain,$('#vol').value*.011],[filter.frequency,9500*Math.pow(.07,p[5]/100)],[echo.gain,p[7]*.005],[air.gain,p[9]*.0015]])a.setTargetAtTime(v,ctx.currentTime,.04)
  }
 }
-for(let name in presets){let b=document.createElement('button');b.textContent=name;b.onclick=()=>{p=presets[name].slice();display(name)};$('nav').append(b)}
+for(let name in presets){let b=document.createElement('button');b.textContent=name;b.onclick=()=>{p=normalize(presets[name]);lastNote=null;display(name)};$('nav').append(b)}
 $('nav button').click()
 $('#vol').oninput=()=>display($('#titleText').textContent)
 $('#save').onclick=()=>{try{localStorage.yohaku=JSON.stringify(p);$('#msg').textContent='配合を保存しました。'}catch{$('#msg').textContent='このブラウザでは保存できません。'}}
-$('#read').onclick=()=>{try{let a=JSON.parse(localStorage.yohaku);if(a.length!==10)throw 0;p=a;display('保存した配合');$('#msg').textContent='保存した配合を読み込みました。'}catch{$('#msg').textContent='保存した配合が見つかりません。'}}
+$('#read').onclick=()=>{try{let a=JSON.parse(localStorage.yohaku);if(!Array.isArray(a)||![10,controls.length].includes(a.length)||!a.every(Number.isFinite))throw 0;p=normalize(a);lastNote=null;display('保存した配合');$('#msg').textContent='保存した配合を読み込みました。'}catch{$('#msg').textContent='保存した配合が見つかりません。'}}
 function init(){
  ctx=new AudioContext();bus=ctx.createGain();filter=ctx.createBiquadFilter();master=ctx.createGain();echo=ctx.createGain();air=ctx.createGain()
  let d=ctx.createDelay(),fb=ctx.createGain(),lim=ctx.createDynamicsCompressor()
@@ -54,6 +56,13 @@ function hit(t,f,v,len,kind='sine',attack=.006){
 }
 const hz=n=>440*2**((n-69)/12),bright=[[41,57,60,64,67],[40,55,59,62,67],[38,53,57,60,64],[43,53,57,59,64]],dark=[[33,55,59,60,64],[40,55,59,62,66],[38,53,57,60,64],[40,56,59,62,65]]
 let chord
+function melodyNote(){
+ const root=chord[1]+12, pool=[...new Set([0,...chord.slice(2).map(n=>((n-chord[1])%12+12)%12),2,5,9,7,4,10,3,11])].slice(0,p[11]).map(n=>root+n).sort((a,b)=>a-b)
+ const complexity=p[10]/100, candidates=pool.flatMap(n=>complexity>.65?[n,n+12]:[n]);
+ const weights=candidates.map(n=>lastNote===null?1:Math.exp(-Math.abs(n-lastNote)/(1+complexity*11))*(n===lastNote?1.6-complexity:1));
+ let x=Math.random()*weights.reduce((a,b)=>a+b,0),idx=0;while(idx<weights.length-1&&(x-=weights[idx])>0)idx++;
+ return lastNote=candidates[idx];
+}
 function tick(){
  if(time<ctx.currentTime)time=ctx.currentTime+.03
  while(time<ctx.currentTime+.14){
@@ -65,9 +74,9 @@ function tick(){
  if(!s||s===7||s===10)hit(t,hz(chord[0]+(s===7?12:0)),p[3]*.0032,q*(s===7?3:7),'sine',.02)
  if(!s||s===10)chord.slice(1).forEach((n,j)=>{
  let a=t+j*.012;hit(a,hz(n),s?.034:.058,s?1.8:3.6,'triangle',.023);hit(a,hz(n+12),.014,.52)})
- if((s%2===0||s===7||s===13)&&Math.random()<p[4]*.007){
- let n=chord[1+Math.floor(Math.random()*4)]+12
- hit(t+.02,hz(n),.082,1.7,'sine',.014);hit(t+.02,hz(n+12),.016,.32)}
+ if((s%2===0||s===7||s===13||(p[10]>50&&Math.random()<(p[10]-50)/50))&&Math.random()<p[4]*.007){
+ let n=melodyNote(), kind=['sine','triangle','sawtooth','square'][p[12]], attack=.005+p[14]*.002, len=Math.max(attack+.05,1.7*(1-p[10]*.006*Math.random()));
+ hit(t+.02,hz(n),kind==='sine'?.082:.052,len,kind,attack);hit(t+.02,hz(n+12),p[13]*.0008,Math.max(.32,attack+.05),'sine',attack)}
  time+=q;step++
  }}
 $('#play').onclick=async()=>{

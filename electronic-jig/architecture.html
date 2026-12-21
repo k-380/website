@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ja" id="top">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>基本アーキテクチャ | 電子治具 — Electronic Jig</title>
+<meta name="description" content="毎日の照合作業を例に、単体HTMLの構造、配布の仕組み、採用する際の判断基準を解説します。">
+<meta name="theme-color" content="#ffffff">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<script defer src="assets/search-data.js"></script>
+<script defer src="assets/site.js"></script>
+</head>
+<body class="page-architecture"><a class="skip" href="#main">本文へ移動</a>
+<header class="sitehead"><div class="wrap bar"><a class="brand" href="index.html" aria-label="電子治具 トップ"><img src="assets/mark.svg" alt="" width="42" height="44"><span>電子治具</span></a>
+<nav id="sitenav" aria-label="主なページ"><a href="index.html#about">電子治具とは</a><details class="navdrop"><summary>設計思想<svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div><a href="architecture.html">基本アーキテクチャ</a><a href="architecture.html#theorem">基本定理と11の系</a><a href="architecture.html#principles">設計原則</a><a href="architecture.html#compare">開発方式の比較</a><a href="architecture.html#industries">業界別の応用例</a><a href="architecture.html#limits">適用範囲と限界</a></div></details><a href="demo.html">実践デモ</a><a href="library.html">ツールライブラリ</a><a href="notes.html">研究ノート</a><details class="navdrop"><summary>プロジェクト<svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div><a href="project.html">プロジェクトについて</a><a href="research.html">学術的背景</a><a href="events.html">講演・勉強会</a></div></details></nav>
+<div class="navicons"><button type="button" class="bare" id="open-search" aria-label="サイト内検索"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.7" cy="10.7" r="7.4"/><path d="m16 16 5 5"/></svg></button>
+<button class="bare" id="menu" aria-expanded="false" aria-controls="sitenav" aria-label="メニュー"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20M2 12h20M2 19h20"/></svg></button></div></div></header>
+<dialog id="finder" aria-labelledby="search-title"><div class="dialogtop"><h2 id="search-title">サイト内検索</h2><button class="bare" data-close aria-label="閉じる"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
+<label class="searchbox"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.7" cy="10.7" r="7.4"/><path d="m16 16 5 5"/></svg><input autofocus id="query" type="search" placeholder="キーワードを入力" aria-label="検索語"></label>
+<p role="status" id="search-count"></p><div class="matches"></div></dialog><main id="main"><div class="titlepage"><div class="wrap"><div class="crumb"><a href="index.html">トップ</a><span>/</span>基本アーキテクチャ</div><div class="eyebrow">Architecture</div><h1>基本アーキテクチャ</h1><p>毎日の照合作業を例に、単体HTMLの構造、配布の仕組み、採用する際の判断基準を解説します。</p></div></div><div class="wrap layout">
+<nav class="toc" aria-label="設計思想の目次">
+ <strong>設計思想の目次</strong><a href="#structure">基本アーキテクチャ</a><a href="#theorem">基本定理と11の系</a><a href="#principles">設計原則</a><a href="#compare">開発方式の比較</a><a href="#industries">業界別の応用例</a><a href="#limits">適用範囲と限界</a>
+</nav>
+<div class="reading">
+<section id="structure">
+ <h2>基幹システムの間に残る手作業</h2>
+ <p>設計の部品表と工場の手配明細。どちらにも正しい品番を入れたつもりでも、一方にだけ変更が反映されることがあります。二つの画面を行ったり来たりして、違いを目で探す。電子治具が受け持つのは、この繰り返しです。</p>
+ <figure class="system"><div class="systemflow" role="group" aria-label="基幹システムから電子治具を経て人が判断するまで">
+    <div class="node">
+     <svg class="diagram-icon" viewBox="0 0 84 70" aria-hidden="true">
+      <g transform="translate(23 -1)"><path d="M9 15v31c0 13 44 13 44 0V15" fill="#e3efff"/><path d="M9 31c0 13 44 13 44 0"/><ellipse fill="white" cx="31" cy="15" rx="22" ry="9"/></g>
+      <path d="M7 24v32c0 13 44 13 44 0V24" fill="white"/><path d="M7 40c0 13 44 13 44 0M15 38l4 1m-4 14 4 1"/><ellipse fill="#eff6ff" cx="29" cy="24" rx="22" ry="9"/>
+     </svg><strong>基幹システム</strong><small>ERP・PLM</small>
+    </div><div class="wire"><span>明細</span></div>
+    <div class="node jig">
+     <svg class="diagram-icon" viewBox="0 0 84 70" aria-hidden="true">
+      <rect x="6" y="7" width="72" height="56" rx="4" fill="white"/><path d="M6 21h72M13 14h1m6 0h1m6 0h1"/>
+      <path d="m32 34-10 8 10 8m20-16 10 8-10 8M46 30l-8 24" stroke-width="3"/>
+     </svg><strong>電子治具</strong><small>照合・抽出</small>
+    </div><div class="wire"><span>差分</span></div>
+    <div class="node">
+     <svg class="diagram-icon" viewBox="0 0 84 70" aria-hidden="true">
+      <circle cx="42" cy="20" r="14" fill="#e3efff"/><path d="M14 62c0-14 9-21 21-21l7 8 7-8c12 0 21 7 21 21Z" fill="#eff6ff"/><path d="M42 49v13"/>
+     </svg><strong>人間</strong><small>確認・判断</small>
+    </div></div><figcaption>明細の正本、照合の処理、差分の判断を分けます。</figcaption></figure>
+ <p>SAPをはじめとするERP（基幹業務システム）や、PLM・PDM（製品情報や設計データを管理するシステム）はそのまま使います。担当者が出力した二つの一覧を読み込み、電子治具が差分を抽出します。担当者は原本で理由を調べ、必要な修正を正式な手続きに戻します。</p>
+ <h3>作るときと、使うときを分ける</h3>
+ <div class="process"><div><b>作るとき</b><span>人が要件と例を示す</span><span>生成AIがコードを書く</span><span>人が検証する</span></div>
+ <div><b>使うとき</b><span>明細を読み込む</span><span>JavaScriptで照合する</span><span>人が差分を判断する</span></div></div>
+ <p>HTMLで入力欄や表を組み、CSSで見せ方を整え、JavaScriptで処理を記述します。三つを1ファイルに収めれば、利用のたびに生成AIへ明細を渡す必要はありません。</p>
+ <p>例えば「左右で同じ品番」を、前後の空白を除いた文字列の完全一致と決めます。大文字と小文字を同一視する現場では規則が変わります。何を同じとするかは、利用者が決め、テスト例として残す部分です。</p>
+ <a class="text-link" href="demo.html#compare">品番の違いをデモで確かめる</a>
+</section>
+<section id="theorem">
+ <div class="eyebrow">Theorem &amp; corollaries</div><h2>基本定理と11の系</h2>
+ <p>複数の便利な機能を一つずつ考案したように見えて、出発点は一つです。ここでは数学の定理と系になぞらえ、そこからどんな性質が生まれるかをたどります。</p>
+ <div class="theorem"><b>基本定理</b><strong>生成AIに、業務用ツールを単体HTMLファイルとして作成させる。</strong></div>
+ <div class="branches">
+ <div><h3>実行と配布</h3><p>ブラウザが読める一つのファイルに収めると、準備が減ります。</p>
+ <dl class="facts">
+ <dt>系 1</dt><dd><strong>専用の開発環境が不要</strong>テキストエディタとブラウザで編集と動作確認ができます。</dd>
+ <dt>系 2</dt><dd><strong>インストールが不要</strong>対応ブラウザがあれば、ツール固有のインストーラーを配る手間が省けます。</dd>
+ <dt>系 3</dt><dd><strong>サーバーレス・オフライン動作が可能</strong>必要な資源と処理をファイル内に収め、通信先を持たせずに初めて成立します。</dd>
+ <dt>系 4</dt><dd><strong>ファイルを渡すだけで配布可能</strong>受け渡しが許可された環境なら、配布物はHTML一つです。</dd>
+ </dl></div>
+ <div><h3>理解と改修</h3><p>配ったファイルをテキストとして開くと、作り方も手元にあります。</p>
+ <dl class="facts">
+ <dt>系 5</dt><dd><strong>ツールとソースコードを同時に配布できる</strong>人が読める形で書いた処理は実行用ファイルの中に残ります。</dd>
+ <dt>系 6</dt><dd><strong>生成AIにソースコードを説明させられる</strong>「どこで重複を除いたか」と質問し、該当箇所と実行結果を見比べられます。</dd>
+ <dt>系 7</dt><dd><strong>利用者自身が生成AIで改修できる</strong>原本を残したまま、コピーに自分の仕事に必要な機能を足せます。</dd>
+ </dl></div>
+ <div><h3>教育と引き継ぎ</h3><p>小さな改修を繰り返すと、仕様を決める力と保守の担い手が育ちます。</p>
+ <dl class="facts">
+ <dt>系 8</dt><dd><strong>要件定義能力が鍛えられる</strong>意図とのずれに気づき、何を変え、何を残すかを言葉にします。</dd>
+ <dt>系 9</dt><dd><strong>業務ツール自体が生成AI活用の教材になる</strong>日常的に使う道具なら、変更前後の違いを業務知識で確かめられます。</dd>
+ <dt>系 10</dt><dd><strong>開発者への属人化を軽減できる</strong>仕様とテスト例も渡すことで、最初の開発者以外にも調査を分担できます。</dd>
+ <dt>系 11</dt><dd><strong>開発者が保守業務から離れ、次の課題に移れる</strong>試作を利用者に、正式版の維持を合意した担当に引き継げると、次の改善に時間を使えます。</dd>
+ </dl></div></div>
+ <aside class="footnote">後半の系は、実務上期待できる効果です。ファイルの形式だけで人材が育つわけではありません。ソースの読みやすさ、試す時間、検証方法、責任の分担がそろってこそ成立します。</aside>
+ <a class="text-link" href="handoff.html">開発者から利用者への引き継ぎを読む</a>
+</section>
+<section id="principles">
+ <div class="eyebrow">Design principles</div><h2>電子治具の設計原則</h2>
+ <p>「この道具で何をしないか」を決めると、画面も試験項目も小さくできます。次の8点を、作り始めるときと配る前に見直します。</p>
+ <ol class="principles">
+ <li><h3>小さく作る</h3><p>「明細管理を改善する」を「二つのリストで片方だけにある品番を拾う」まで絞ります。</p></li>
+ <li><h3>操作を単純にする</h3><p>入力欄を左右に置き、貼り付けたら結果を出します。内部の処理手順を利用者に覚えさせずに済みます。</p></li>
+ <li><h3>機能を詰め込みすぎない</h3><p>登録漏れと数量違いでは不具合の起き方も検証方法も異なります。必要に応じて別々のツールに分けます。</p></li>
+ <li><h3>決定論的な処理を重視する</h3><p>一致判定、数量比較、集計は同じ条件で同じ結果になるプログラムで処理し、期待値を添えます。</p></li>
+ <li><h3>外部依存を最小化する</h3><p>外部のライブラリやフォント、専用環境、サーバーを使う前に、ブラウザの標準機能で済むか確認します。</p></li>
+ <li><h3>ソースコードを利用者に渡す</h3><p>読み込み、判定、表示を別の関数にし、業務上の例外には理由をコメントで残します。AIに説明を頼む際の手掛かりにもなります。</p></li>
+ <li><h3>手離れの良さまで設計する</h3><p>確認用の入力と正しい出力、よくある変更の依頼例を同梱します。利用者が増えたときも小さな試行を各自で進められます。</p></li>
+ <li><h3>正式版と試作版を区別する</h3><p>正式版の置き場、版番号、検証担当、承認者を決めます。コピーの改修は自由でも、正式業務への反映には再試験が必要です。</p></li>
+ </ol>
+</section>
+<section id="compare">
+ <div class="eyebrow">Comparison</div><h2>開発方式の比較</h2>
+ <p>社内PCで小さな照合ツールを配る場合の目安です。Excelの記録マクロもVBAを使います。ここではシートや記録機能を中心に使う場合と、VBAを直接設計する場合に分けました。</p>
+ <label class="select-label" for="compare-filter">単体HTMLと比較する方式
+ <select id="compare-filter"><option value="0">すべての方式</option><option value="1">Excel関数・マクロ</option><option value="2">VBA</option><option value="3">Pythonスクリプト</option><option value="4">Windows専用アプリケーション</option><option value="5">サーバー型Webアプリケーション</option></select></label>
+ <p class="hint">「すべての方式」では表を横にスクロールできます。方式を一つ選ぶと単体HTMLと並べて比較できます。</p>
+ <div class="table-scroll" role="region" aria-label="開発方式の比較表" tabindex="0">
+ <table id="methods"><caption>6方式を11項目で比較</caption>
+ <thead><tr><th scope="col">比較項目</th><th scope="col">Excel関数・記録マクロ</th><th scope="col">VBA</th><th scope="col">Pythonスクリプト</th><th scope="col">Windows専用アプリケーション</th><th scope="col">サーバー型Webアプリケーション</th><th scope="col">単体HTML＋生成AI</th></tr></thead>
+ <tbody>
+ <tr><th scope="row">開発環境</th><td>Excelのシートと記録機能</td><td>OfficeのVBAエディター</td><td>Pythonとエディター</td><td>言語別の開発・ビルド環境</td><td>Web開発環境と配備先</td><td>エディターとブラウザ。生成時はAIも利用</td></tr>
+ <tr><th scope="row">実行環境</th><td>Excel。マクロはデスクトップ版</td><td>対応Officeとマクロ実行許可</td><td>Pythonと必要なパッケージ</td><td>Windowsと必要なランタイム</td><td>ブラウザと到達可能なサーバー</td><td>機能に対応したブラウザ</td></tr>
+ <tr><th scope="row">配布の容易さ</th><td>ブックの共有。外部参照に注意</td><td>マクロ有効ブックと許可設定</td><td>依存環境の再現が必要</td><td>配布物や更新方法の整備が必要</td><td>配備後はURLで案内</td><td>HTMLを一つ渡す。版の混在に注意</td></tr>
+ <tr><th scope="row">インストール</th><td>利用形態によりExcelが必要</td><td>対応Officeが必要</td><td>通常は処理系が必要</td><td>方式による。展開だけの例も</td><td>クライアント側は原則不要</td><td>対応ブラウザがあれば追加不要</td></tr>
+ <tr><th scope="row">サーバー</th><td>ローカル利用は不要</td><td>ローカル利用は不要</td><td>ローカル利用は不要</td><td>ローカル利用は不要</td><td>必要。運用委託も可能</td><td>自己完結させれば不要</td></tr>
+ <tr><th scope="row">ソースの可読性</th><td>セル参照が多いと追跡に手間</td><td>モジュールとシートの関係次第</td><td>テキスト。構成を追いやすい</td><td>実行ファイルだけでは読めない</td><td>サーバー側のソースは別に管理</td><td>同じファイルで読める。長大化に注意</td></tr>
+ <tr><th scope="row">生成AIでの改修</th><td>数式は渡しやすい。配置の説明も必要</td><td>コードとブック構成を渡す</td><td>ソースと依存条件を渡す</td><td>ソース一式とビルド条件が必要</td><td>関連コードと環境の把握が必要</td><td>小さければ全文と要件を渡せる</td></tr>
+ <tr><th scope="row">利用者の改修</th><td>使い慣れた人が直接編集</td><td>VBAの理解と権限次第</td><td>環境があれば編集可能</td><td>ソースと再ビルドが必要な場合が多い</td><td>変更権限と配備手順次第</td><td>コピーを手元で編集・検証</td></tr>
+ <tr><th scope="row">保守の属人化</th><td>複雑な数式の意図が残りにくい</td><td>暗黙のセル位置依存に注意</td><td>環境と仕様を文書化すれば分担可能</td><td>開発環境と担当体制に依存</td><td>集中管理しやすい。運用体制が必要</td><td>分担しやすいが正式版管理が必要</td></tr>
+ <tr><th scope="row">大規模処理</th><td>行数や再計算負荷に制約</td><td>逐次セル操作は重くなりやすい</td><td>専用ライブラリや分割処理に強み</td><td>端末性能を活かせる</td><td>処理基盤の増強が可能</td><td>メモリと画面応答に注意</td></tr>
+ <tr><th scope="row">複数人でのデータ共有</th><td>対応環境なら共同編集可</td><td>同時利用と更新の調整が必要</td><td>共有先の設計が必要</td><td>共有先の設計が必要</td><td>集中管理・同期に適する</td><td>ファイル単体に同期機能はない</td></tr>
+ </tbody></table></div>
+ <p>毎回違う切り口で数字を見たいなら表計算、数百万件を定期処理するならバッチ処理、複数拠点で同じ台帳を更新するなら中央管理が候補です。手元の小さな一覧を繰り返し同じ手順で処理するところに、電子治具の出番があります。</p>
+ <p class="hint">使用する製品の版、組織の設定、配布形態で条件は変わります。<a href="research.html#practice">実行環境に関する参考資料</a></p>
+</section>
+<section id="industries">
+ <div class="eyebrow">Applications</div><h2>業界を越える七つの処理</h2>
+ <p>部品の品番を商品コードに、設計明細を在庫表に読み替えてみてください。業界が変わっても、二つの一覧を比べて片方にしかない項目を取り出す手順は同じです。</p>
+ <ul class="steps"><li>入力</li><li>構造化</li><li>比較</li><li>検索</li><li>抽出</li><li>異常検出</li><li>出力</li></ul>
+ <dl class="rows">
+ <dt>製造業</dt><dd>BOM（部品表）比較、図面差分の確認、設計変更管理</dd>
+ <dt>建設業</dt><dd>資材一覧の照合、同じ規格・単位にそろえた見積比較</dd>
+ <dt>物流業</dt><dd>出荷指示と出荷明細の照合、倉庫別の在庫比較</dd>
+ <dt>小売業</dt><dd>新旧の商品マスタ比較、棚卸時の未入力抽出</dd>
+ <dt>金融業</dt><dd>帳票間の照合、項目別の定型集計と検算</dd>
+ <dt>医療機関</dt><dd>備品管理、患者情報を含まない非機密データの集計</dd>
+ <dt>自治体</dt><dd>公開台帳の比較、申請書類の記載漏れ確認支援</dd>
+ <dt>教育機関</dt><dd>権限の範囲内での名簿管理、教材生成に使う項目の整理</dd>
+ </dl><p>いずれも応用案です。データを扱う権限や判定基準は各業務に合わせて決め、正式な判断は担当者が行います。</p>
+</section>
+<section id="limits">
+ <div class="eyebrow">Scope &amp; limits</div><h2>適用範囲と限界</h2>
+ <p>一人が手元で開き、結果をその場で確かめられるか。そこから外れるほど、ほかの仕組みと組み合わせる必要が出てきます。</p>
+ <dl class="rows">
+ <dt>データ量</dt><dd>大規模な入力や長時間の計算ではブラウザが応答しなくなることがあります。実測し、必要ならデータベースやバッチ処理に移します。</dd>
+ <dt>権限と同時編集</dt><dd>複数人の同時更新、厳密なアクセス制御、監査履歴が必要なら、サーバーや管理された共有基盤を検討します。</dd>
+ <dt>機密情報</dt><dd>HTML内のコメントや初期値にも注意します。機密情報を生成AIへ渡すときは所属組織の規則を守り、許可された環境とデータだけを使います。</dd>
+ <dt>生成の誤り</dt><dd>AIが作ったコードや説明には誤りがあり得ます。既知の正解、空欄、重複、境界値、異常入力で動作を確認します。</dd>
+ <dt>品質保証</dt><dd>品質判定を支援する道具には、仕様と試験記録、変更管理、正式版管理が必要です。試作をそのまま判定に使いません。</dd>
+ <dt>外部通信</dt><dd>HTMLでも通信できます。外部ライブラリやCDN、APIに依存すると完全なオフライン動作は保証できません。通信処理と読込先を調べ、ネットワークを切った状態でも試します。</dd>
+ <dt>保守責任</dt><dd>ソースの配布だけで属人化や責任は消えません。正式版の管理者を決め、不具合時の連絡経路や以前の版への戻し方を共有します。</dd>
+ </dl>
+ <div class="actions"><a class="button primary" href="demo.html"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.8Q6 3 7.6 4l12 7q1.6 1 0 2l-12 7Q6 21 6 19Z"/></svg>デモを試す</a><a class="button" href="research.html"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6Q6 3 2 5v14q5-2 10 1 5-3 10-1V5q-4-2-10 1v14"/></svg>学術的背景を読む</a></div>
+</section>
+</div></div></main><footer><div class="wrap"><div class="footlead"><a class="brand" href="index.html" aria-label="電子治具 トップ"><img src="assets/mark.svg" alt="" width="42" height="44"><span>電子治具</span></a><small>Electronic Jig</small></div><nav aria-label="サイトマップ"><a href="index.html#about">電子治具とは</a><a href="architecture.html">基本アーキテクチャ</a><a href="architecture.html#theorem">基本定理と11の系</a><a href="architecture.html#principles">設計原則</a><a href="architecture.html#compare">開発方式の比較</a><a href="architecture.html#industries">業界別の応用例</a><a href="architecture.html#limits">適用範囲と限界</a><a href="demo.html">実践デモ</a><a href="library.html">ツールライブラリ</a><a href="notes.html">技術思想・研究ノート</a><a href="research.html">学術的背景</a><a href="events.html">講演・勉強会</a><a href="project.html">プロジェクトについて</a></nav><div class="end"><small>© Electronic Jig</small><a href="#top">ページ上部へ</a></div></div></footer></body></html>

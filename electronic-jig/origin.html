@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja" id="top">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>遊びから始まった電子治具 | 電子治具 — Electronic Jig</title>
+<meta name="description" content="最初に生成AIに作ってもらったのはゲームだった。ブラウザで動く一つのファイルが、仕事の渡し方を変えるまで。">
+<meta name="theme-color" content="#ffffff">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<script defer src="assets/search-data.js"></script>
+<script defer src="assets/site.js"></script>
+</head>
+<body class="page-origin article"><a class="skip" href="#main">本文へ移動</a>
+<header class="sitehead"><div class="wrap bar"><a class="brand" href="index.html" aria-label="電子治具 トップ"><img src="assets/mark.svg" alt="" width="42" height="44"><span>電子治具</span></a>
+<nav id="sitenav" aria-label="主なページ"><a href="index.html#about">電子治具とは</a><details class="navdrop"><summary>設計思想<svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div><a href="architecture.html">基本アーキテクチャ</a><a href="architecture.html#theorem">基本定理と11の系</a><a href="architecture.html#principles">設計原則</a><a href="architecture.html#compare">開発方式の比較</a><a href="architecture.html#industries">業界別の応用例</a><a href="architecture.html#limits">適用範囲と限界</a></div></details><a href="demo.html">実践デモ</a><a href="library.html">ツールライブラリ</a><a href="notes.html">研究ノート</a><details class="navdrop"><summary>プロジェクト<svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div><a href="project.html">プロジェクトについて</a><a href="research.html">学術的背景</a><a href="events.html">講演・勉強会</a></div></details></nav>
+<div class="navicons"><button type="button" class="bare" id="open-search" aria-label="サイト内検索"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.7" cy="10.7" r="7.4"/><path d="m16 16 5 5"/></svg></button>
+<button class="bare" id="menu" aria-expanded="false" aria-controls="sitenav" aria-label="メニュー"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20M2 12h20M2 19h20"/></svg></button></div></div></header>
+<dialog id="finder" aria-labelledby="search-title"><div class="dialogtop"><h2 id="search-title">サイト内検索</h2><button class="bare" data-close aria-label="閉じる"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
+<label class="searchbox"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.7" cy="10.7" r="7.4"/><path d="m16 16 5 5"/></svg><input autofocus id="query" type="search" placeholder="キーワードを入力" aria-label="検索語"></label>
+<p role="status" id="search-count"></p><div class="matches"></div></dialog><main id="main"><div class="titlepage"><div class="wrap"><div class="crumb"><a href="index.html">トップ</a><span>/</span><a href="notes.html">研究ノート</a><span>/</span>遊びから始まった電子治具</div><div class="eyebrow">Research notes</div><h1>遊びから始まった電子治具</h1><p>最初に生成AIに作ってもらったのはゲームだった。ブラウザで動く一つのファイルが、仕事の渡し方を変えるまで。</p></div></div><article class="wrap reading"><h2>はじめは、ただ遊びたかった</h2>
+<p>生成AIに、HTMLでゲームを作ってもらった。ファイルを開く。画面が出て、操作すると状態が変わる。気に入らないところがあれば、もう一度生成AIに頼んで直してみる。</p>
+<p>業務改革のことは考えていなかった。でも、画面を描いて、入力を受け付け、規則に沿って計算し、結果を表示できる。これだけそろっているなら、二つの部品表を比べることだってできるはずだ。</p>
+<ol class="timeline">
+ <li><b>遊び</b>生成AIにHTMLでゲームを作らせ、遊びながら手を入れる。</li>
+ <li><b>技術的発見</b>画面と複雑な処理が、ブラウザと一つのファイルで動いた。</li>
+ <li><b>業務への転用</b>操作の対象をゲームの状態から品番の一覧に変え、照合結果を画面に出す。</li>
+ <li><b>配布アーキテクチャの発見</b>完成したファイルを渡すと、相手には実行環境の準備をあまり頼まずに済む。しかもソースまで渡っていた。</li>
+ <li><b>属人化の軽減</b>受け取った人も処理を読める。自分がすべての変更を引き受ける必要はあるのか、という問いが生まれた。</li>
+ <li><b>生成AI教育</b>改修を依頼しようとすると、何を変えてはいけないかを説明する必要がある。使い慣れたツールが教材になった。</li>
+ <li><b>組織論への発展</b>試作を誰に任せ、誰が正式版を引き受けるか。作る人が次に進める組織の設計へと問いが広がった。</li>
+</ol>
+<p class="statement">遊びの中で基本定理を発見し、仕事の中でその系を発見していった。</p>
+<p>後から整理してみると、発端は「HTMLで作って」という一言だった。最初に気づいたのは、手元ですぐに動くこと。最後に気づいたのは、手元から離れても育つ可能性だった。</p>
+<p><a href="architecture.html#theorem">基本定理と11の系を読む</a></p><a class="button" href="notes.html"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6Q6 3 2 5v14q5-2 10 1 5-3 10-1V5q-4-2-10 1v14"/></svg>研究ノート一覧</a></article></main><footer><div class="wrap"><div class="footlead"><a class="brand" href="index.html" aria-label="電子治具 トップ"><img src="assets/mark.svg" alt="" width="42" height="44"><span>電子治具</span></a><small>Electronic Jig</small></div><nav aria-label="サイトマップ"><a href="index.html#about">電子治具とは</a><a href="architecture.html">基本アーキテクチャ</a><a href="architecture.html#theorem">基本定理と11の系</a><a href="architecture.html#principles">設計原則</a><a href="architecture.html#compare">開発方式の比較</a><a href="architecture.html#industries">業界別の応用例</a><a href="architecture.html#limits">適用範囲と限界</a><a href="demo.html">実践デモ</a><a href="library.html">ツールライブラリ</a><a href="notes.html">技術思想・研究ノート</a><a href="research.html">学術的背景</a><a href="events.html">講演・勉強会</a><a href="project.html">プロジェクトについて</a></nav><div class="end"><small>© Electronic Jig</small><a href="#top">ページ上部へ</a></div></div></footer></body></html>

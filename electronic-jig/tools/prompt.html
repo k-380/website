@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'; img-src data:">
+<title>改修プロンプト生成器 | 電子治具</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,Arial,"Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,"Noto Sans CJK JP",sans-serif;color:#102542;line-height:1.75;background:#f5f8fd}
+*{box-sizing:border-box}
+body,p,h1,h2{margin:0}
+main{max-width:1050px;background:white;margin:32px auto;padding:32px;border:1px solid #cad8ec;border-radius:8px}
+header,.row,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header,footer,.help,.status{color:#435d7d;font-size:.9rem}
+header{color:#075bbc;font-family:Consolas,monospace;font-weight:bold;margin-bottom:10px}
+h1{font-size:1.6rem;line-height:1.45;margin-bottom:9px}h2{font-size:1.14rem;line-height:1.55}
+p{color:#304861}footer,.limit{margin-top:21px;padding-top:15px;border-top:1px solid #d7e0ec}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-block:17px}
+label{display:block;font-weight:bold}
+input,textarea,button{font:inherit;border:1px solid #95aaca;border-radius:5px;color:inherit;padding:9px 12px;background:white;line-height:1.6}
+input,textarea{display:block;margin-top:5px;width:100%;font-size:1rem;font-weight:400}
+input::placeholder,textarea::placeholder{color:#596d83}
+textarea{resize:vertical;min-height:64px;overflow-wrap:anywhere}
+button{font-size:.93rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:43px}
+button:not(:disabled):hover{background:#ecf4ff;color:#0548ab;border-color:#0058d9}
+.primary{background:#075fdc;border-color:#075fdc;color:white}
+button:disabled{color:#586d83;background:#eef3fa;cursor:default;border-color:#d0dbeb}
+:focus-visible{outline:3px solid #096dec;outline-offset:2px}
+.ico{width:1.2em;height:1.2em}.status:not(:empty){margin-block:9px;color:#084eaa;font-weight:600}
+.help{margin-top:9px}.block{margin-block:18px 12px}.full{grid-column:1/-1}
+.codebox{font-family:Consolas,"Liberation Mono",monospace;line-height:1.55;white-space:pre}
+.sum{background:#f0f6ff;padding:11px 16px;border-radius:4px;font-weight:600;display:flex;flex-wrap:wrap;gap:4px 20px}
+.resultlist{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto}
+.resultlist li{display:flex;align-items:center;justify-content:space-between;padding:6px 11px;margin:5px 0;gap:8px;background:#eef5ff;border-left:3px solid;font-family:Consolas,monospace;overflow-wrap:anywhere}
+.resultlist li span{font:600 .875rem/1.7 sans-serif;white-space:nowrap}
+.both{color:#034fbf}.single{color:#b21930}.resultlist .single{background:#fff1f2}
+.table{overflow:auto;max-height:380px}table{border-collapse:collapse;width:100%;text-align:left;word-break:normal}
+th,td{border-bottom:1px solid #c7d6eb;padding:10px;overflow-wrap:anywhere}td{max-width:260px;min-width:120px}td:last-child{min-width:72px}th{background:#f2f7ff;white-space:nowrap}
+th{position:sticky;top:0}td button{min-height:36px;padding:4px 8px;font-size:.87rem}
+[readonly]{background:#f8faff}.output{margin-top:18px}
+.embedded{background:white}.embedded main{margin:0;padding:0;border:none;max-width:none}.embedded header,.embedded footer{display:none}
+.preview{margin-top:16px}.preview summary{cursor:pointer;font-weight:bold;color:#084eaa}
+.preview input{display:inline;width:auto;margin:0}.preview label{cursor:pointer}.preview textarea{font-family:monospace}
+.embedded :focus-visible{outline-offset:-2px}
+@media(max-width:700px){
+ main{margin:0;border:0;padding:19px 14px}h1{font-size:1.32rem}
+ .grid{gap:10px}.fields{grid-template-columns:minmax(0,1fr)}
+ .codebox{padding:8px}button{font-size:.9rem;padding:8px 10px}.actions{gap:8px}
+ .resultlist li{padding:5px 7px;display:block;font-size:.96rem}
+ .resultlist li span{display:block;font-size:.8rem}.sum{font-size:.88rem;padding:10px;gap:4px 13px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><span>電子治具 &nbsp; / &nbsp; Electronic Jig</span><span>v1.0</span></header>
+<h1>改修プロンプト生成器</h1>
+<p>変更する範囲と、合否を確かめる条件を書きます。ここでは依頼文を組み立てるだけで、AIには送信しません。</p>
+<form id="request">
+<div class="grid fields">
+ <label>追加したい機能（必須）<textarea id="feature" rows="2" required placeholder="例　差分だけをCSVで出力するボタン"></textarea></label>
+ <label>変更してはいけない機能<textarea id="preserve" rows="2" placeholder="例　現在の完全一致の判定"></textarea></label>
+ <label>入力条件<textarea id="input" rows="2" placeholder="例　左右のリストに1行1品番"></textarea></label>
+ <label>期待する出力<textarea id="expected" rows="2" placeholder="例　品番と片側の区分を含むCSV"></textarea></label>
+ <label class="full">動作確認条件<textarea id="tests" rows="2" placeholder="例　全件共通の場合は見出しだけを出力"></textarea></label>
+</div>
+<div class="actions"><button type="submit" class="primary">プロンプトを生成</button><button type="button" id="example">品番比較の例を使う</button><button type="reset">クリア</button></div>
+</form>
+<div class="output"><label for="prompt">生成した改修プロンプト</label>
+<textarea id="prompt" rows="9" readonly placeholder="生成した依頼文がここに表示されます。"></textarea></div>
+<div class="actions block"><button id="copy" disabled><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="14" rx="2"/><path d="M16 5V2H3v14h2"/></svg>プロンプトをコピー</button><button id="save" disabled><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v13m-5-5 5 5 5-5M3 15v6h18v-6"/></svg>テキストを保存</button></div>
+<p id="message" role="status" class="status"></p>
+<p class="help limit">ソースや入力例に機密情報が含まれていないか確認し、所属組織が許可した環境でお使いください。</p>
+<footer>電子治具のサンプルです。入力内容は外部送信されず、再読み込みで消えます。正式業務への適用前に検証してください。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+if (window.self !== window.top) document.documentElement.classList.add('embedded');
+
+function downloadText(text, filename, type) {
+  const url = URL.createObjectURL(new Blob([text], {type}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+async function copyText(field, message) {
+  try {
+    await navigator.clipboard.writeText(field.value);
+    message.textContent = 'コピーしました。';
+  } catch {
+    field.focus();
+    field.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    message.textContent = copied ? 'コピーしました。' : '全文を選択しました。端末のコピー操作をお使いください。';
+  }
+}
+
+const labels = ['追加したい機能','変更してはいけない機能','入力条件','期待する出力','動作確認条件'];
+const fields = ['feature','preserve','input','expected','tests'].map(byId);
+const output = byId('prompt');
+const message = byId('message');
+function composePrompt(values) {
+  const details = labels.map((label,i) => '【' + label + '】\n' + (values[i] || '未指定。必要な点は実装前に質問してください。'));
+  return [
+    '添付した単体HTMLを確認し、以下の範囲に限定して改修してください。元のファイルは保持します。',
+    ...details,
+    '既存仕様との矛盾や曖昧さがあれば、推測で変更せず先に質問してください。',
+    '外部通信や外部ライブラリを追加せず、単体で動くHTML全文、変更点、確認手順と期待結果を示してください。未実施のテストは明記してください。'
+  ].join('\n\n');
+}
+function invalidate() {
+  output.value = '';
+  byId('copy').disabled = byId('save').disabled = true;
+  message.textContent = '';
+}
+byId('request').onreset = byId('request').oninput = invalidate;
+byId('request').onsubmit = event => {
+  event.preventDefault();
+  const values = fields.map(el => el.value.trim());
+  if (!values[0]) {
+    fields[0].focus();
+    message.textContent = '追加したい機能を書いてください。';
+    return;
+  }
+  output.value = composePrompt(values);
+  byId('copy').disabled = byId('save').disabled = false;
+  message.textContent = '依頼文を生成しました。内容を確認してからコピーしてください。';
+  output.focus();
+};
+byId('example').onclick = () => {
+  invalidate();
+  const sample = [
+    '赤色で表示された品番だけをCSV出力するボタンを追加してください。',
+    '既存の照合ロジック、表示順、色分けを変更しないでください。',
+    '左右に1行1品番。空行と前後の空白は除外し、大文字・小文字は区別します。',
+    '「品番」「判定」の2列。左のみ、右のみの順でUTF-8のCSVにしてください。',
+    '左にAとB、右にBとCなら、A（左のみ）とC（右のみ）の2行。全件共通と両方空欄なら見出しだけ。'
+  ];
+  fields.forEach((el,i) => el.value = sample[i]);
+};
+byId('copy').onclick = () => copyText(output,message);
+byId('save').onclick = () => downloadText(output.value,'request.txt','text/plain;charset=utf-8');
+</script>
+</body>
+</html>

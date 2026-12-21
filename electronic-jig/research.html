@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja" id="top">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>学術的背景 | 電子治具 — Electronic Jig</title>
+<meta name="description" content="電子治具の設計と既存の研究とのつながりを整理しました。それぞれの文献と、そこから現場に取り入れた考え方を紹介します。">
+<meta name="theme-color" content="#ffffff">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<script defer src="assets/search-data.js"></script>
+<script defer src="assets/site.js"></script>
+</head>
+<body class="page-research"><a class="skip" href="#main">本文へ移動</a>
+<header class="sitehead"><div class="wrap bar"><a class="brand" href="index.html" aria-label="電子治具 トップ"><img src="assets/mark.svg" alt="" width="42" height="44"><span>電子治具</span></a>
+<nav id="sitenav" aria-label="主なページ"><a href="index.html#about">電子治具とは</a><details class="navdrop"><summary>設計思想<svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div><a href="architecture.html">基本アーキテクチャ</a><a href="architecture.html#theorem">基本定理と11の系</a><a href="architecture.html#principles">設計原則</a><a href="architecture.html#compare">開発方式の比較</a><a href="architecture.html#industries">業界別の応用例</a><a href="architecture.html#limits">適用範囲と限界</a></div></details><a href="demo.html">実践デモ</a><a href="library.html">ツールライブラリ</a><a href="notes.html">研究ノート</a><details class="navdrop"><summary>プロジェクト<svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div><a href="project.html">プロジェクトについて</a><a href="research.html">学術的背景</a><a href="events.html">講演・勉強会</a></div></details></nav>
+<div class="navicons"><button type="button" class="bare" id="open-search" aria-label="サイト内検索"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.7" cy="10.7" r="7.4"/><path d="m16 16 5 5"/></svg></button>
+<button class="bare" id="menu" aria-expanded="false" aria-controls="sitenav" aria-label="メニュー"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20M2 12h20M2 19h20"/></svg></button></div></div></header>
+<dialog id="finder" aria-labelledby="search-title"><div class="dialogtop"><h2 id="search-title">サイト内検索</h2><button class="bare" data-close aria-label="閉じる"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
+<label class="searchbox"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.7" cy="10.7" r="7.4"/><path d="m16 16 5 5"/></svg><input autofocus id="query" type="search" placeholder="キーワードを入力" aria-label="検索語"></label>
+<p role="status" id="search-count"></p><div class="matches"></div></dialog><main id="main"><div class="titlepage"><div class="wrap"><div class="crumb"><a href="index.html">トップ</a><span>/</span>学術的背景</div><div class="eyebrow">Foundations</div><h1>学術的背景</h1><p>電子治具の設計と既存の研究とのつながりを整理しました。それぞれの文献と、そこから現場に取り入れた考え方を紹介します。</p></div></div><div class="wrap reading section references">
+<p class="footnote">以下は電子治具の設計を理解するための関連資料です。各資料の主張と、このプロジェクトでの応用を分けて記しています。電子治具や11の系の効果を各文献が実証したという意味ではありません。</p>
+<section id="people"><h2>使う人が開発に参加する</h2>
+<h3>エンドユーザーコンピューティングとエンドユーザー開発</h3>
+<p>業務担当者が自分の課題にコンピューターを使う活動を広く捉えると、その一部に自ら道具を作り変える活動があります。Koらは専門の開発者以外がプログラムを作るときの要件、設計、テストなどを論じました。電子治具では、使う人にソースだけでなく期待結果も渡します。</p>
+<a href="https://faculty.washington.edu/ajko/papers/Ko2011EndUserSoftwareEngineering.pdf">A. J. Ko ほか（2011）The State of the Art in End-User Software Engineering（PDF）</a>
+<h3>市民開発</h3>
+<p>業務部門がアプリを作れる環境を組織として用意する動きです。プラットフォームを使った実践例から、作る自由と運用上のルールを一緒に考える視点を借りました。</p>
+<a href="https://learn.microsoft.com/ja-jp/power-platform/guidance/case-studies/db-empowers-citizen-devs">Microsoft Learn「Deutsche Bahn は市民開発者に Power Platform を提供」</a>
+<h3>ユーザー中心設計</h3>
+<p>利用者の状況と作業を理解し、試作を評価しながら改善する。電子治具でも、機能を増やす前に、当事者が実際に二つの一覧をどう見比べているかを観察します。</p>
+<a href="https://www.iso.org/standard/9241-210">ISO 9241-210:2019 · Human-centred design for interactive systems（規格概要）</a>
+<h3>オープンソース</h3>
+<p>Open Source Initiativeの定義には、ソースの入手に加えて再配布や変更に関する条件があります。ファイルを開いてコードが見えるという性質と、ライセンスが認める利用範囲は別に確認します。</p>
+<a href="https://opensource.org/osd">Open Source Initiative · The Open Source Definition</a>
+</section>
+<section id="structure"><h2>意味を持つデータを残す</h2>
+<h3>関係データモデル</h3>
+<p>Coddの関係モデルは、データを関係として扱い、物理的な格納の詳細と切り分けます。電子治具では、画面上の行の位置に頼らず、管理番号などのキーで記録を対応付けます。CSVそのものが関係データベースの制約を保証するわけではありません。</p>
+<a href="https://research.ibm.com/publications/a-relational-model-of-data-for-large-shared-data-banks">E. F. Codd（1970）A Relational Model of Data for Large Shared Data Banks</a>
+<h3>Tidy Data</h3>
+<p>Wickhamが整理した、変数を列、観測を行、観測単位の種類を表に対応付ける考え方です。変更履歴なら1件を1行にし、色で表していた確認状態も一つの列として残します。</p>
+<a href="https://www.jstatsoft.org/article/view/v059i10">H. Wickham（2014）Tidy Data · Journal of Statistical Software, 59(10)</a>
+<h3>決定論的処理</h3>
+<p>条件と入力が同じなら同じ結果が得られること。SQLの関数に関する定義を手掛かりに、品番照合も空白の扱い、表記の区別、重複の扱いを先に固定します。</p>
+<a href="https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/deterministic-and-nondeterministic-functions?view=sql-server-ver17">Microsoft Learn · Deterministic and Nondeterministic Functions</a>
+</section>
+<section id="parts"><h2>変更の影響を小さくする</h2>
+<h3>疎結合</h3>
+<p>一つの要素の変更がほかへ及ぶ範囲を抑えます。例えば入力元の列名が変わったときは、データを取り込む部分だけで吸収し、品番の照合規則には触れずに済むようにします。</p>
+<a href="https://docs.aws.amazon.com/ja_jp/wellarchitected/latest/framework/rel04-bp02.html">AWS Well-Architected Framework · REL04-BP02 疎結合な依存関係の実装</a>
+<h3>モジュール化</h3>
+<p>Parnasが扱ったのはシステムの分割基準です。一つのHTMLファイルの中にも境界を作れます。読み取り、集合の比較、画面への描画を独立した関数に分けるのがその一例です。</p>
+<a href="https://experts.mcmaster.ca/scholarly-works/2169027">D. L. Parnas（1972）On the Criteria to Be Used in Decomposing Systems into Modules</a>
+<h3>関心の分離</h3>
+<p>Dijkstraの議論に沿って、一度に一つの側面に集中します。赤い文字の色を変える作業と、「片側のみ」の判定を変える作業を別々に扱います。</p>
+<a href="https://www.cs.utexas.edu/~EWD/transcriptions/EWD04xx/EWD447.html">E. W. Dijkstra · On the role of scientific thought（EWD447）</a>
+</section>
+<section id="portability"><h2>手元で動き、人に渡せる</h2>
+<h3>ローカルファースト</h3>
+<p>Kleppmannらは利用者が自分のデータを手元に置き、オフラインでも使えることと共同作業を両立する原則を論じています。ここでは端末内で処理し、データを持ち出せる部分を取り入れました。共同同期は扱いません。</p>
+<a href="https://www.inkandswitch.com/essay/local-first/">M. Kleppmann ほか（2019）Local-first software · Ink &amp; Switch</a>
+<h3>ポータブルアプリケーション</h3>
+<p>アプリと必要な資源をまとめて持ち運ぶ発想です。VS Codeのポータブルモードは実例の一つ。単体HTMLの場合は対応ブラウザを実行環境として利用し、移動するファイルを一つにします。</p>
+<a href="https://code.visualstudio.com/docs/setup/portable">Visual Studio Code · Portable Mode</a>
+<h3>保守性と移植性</h3>
+<p>ソフトウェア品質の観点として、変更しやすさと別の環境への移しやすさを切り分けて考えます。配布しやすいファイルでも、読みにくい実装なら改修には手間がかかります。</p>
+<a href="https://www.iso.org/standard/35733.html">ISO/IEC 25010:2011 · System and software quality models（用語の歴史的な参照。廃止済みの旧版）</a>
+<h3>知識移転と属人化の軽減</h3>
+<p>知識を分け合うには、説明を残し、質問できる機会を作る仕組みが必要です。電子治具では、試験例と改修理由を残し、別の人が同じ確認を再現できるようにします。</p>
+<a href="https://abseil.io/resources/swe-book/html/ch03.html">N. Chen &amp; M. Barolak · Knowledge Sharing, Software Engineering at Google 第3章</a>
+</section>
+<section id="practice"><h2>実行環境と生成AI利用の参考資料</h2>
+<ul>
+<li><a href="https://support.microsoft.com/ja-jp/excel/work-with-vba-macros-in-excel-for-the-web">Microsoft サポート「Excel for the web で VBA マクロを操作する」</a></li>
+<li><a href="https://docs.python.org/3/library/venv.html">Python公式ドキュメント · venv — Creation of virtual environments</a></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src">MDN · Content-Security-Policy の connect-src 指令</a></li>
+<li><a href="https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf">NIST AI 600-1 · Generative Artificial Intelligence Profile（PDF）</a></li>
+</ul><p>一部の文献は概要のみが公開されています。外部資料を開くと、それぞれの提供元に接続します。</p></section>
+</div></main><footer><div class="wrap"><div class="footlead"><a class="brand" href="index.html" aria-label="電子治具 トップ"><img src="assets/mark.svg" alt="" width="42" height="44"><span>電子治具</span></a><small>Electronic Jig</small></div><nav aria-label="サイトマップ"><a href="index.html#about">電子治具とは</a><a href="architecture.html">基本アーキテクチャ</a><a href="architecture.html#theorem">基本定理と11の系</a><a href="architecture.html#principles">設計原則</a><a href="architecture.html#compare">開発方式の比較</a><a href="architecture.html#industries">業界別の応用例</a><a href="architecture.html#limits">適用範囲と限界</a><a href="demo.html">実践デモ</a><a href="library.html">ツールライブラリ</a><a href="notes.html">技術思想・研究ノート</a><a href="research.html">学術的背景</a><a href="events.html">講演・勉強会</a><a href="project.html">プロジェクトについて</a></nav><div class="end"><small>© Electronic Jig</small><a href="#top">ページ上部へ</a></div></div></footer></body></html>

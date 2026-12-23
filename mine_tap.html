@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="色が変化する点を狙う、反射神経とリスク判断のタップゲーム。">
+<title>MINE TAP — ENDLESS FIELD</title>
+<style>
+:root{color-scheme:dark;--bg:#0c111a;--panel:#151e2a;--line:#2a3747;--ink:#eaf1fa;--muted:#a0b1c6;--green:#37d391;--yellow:#ffdb46;--red:#ff626d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,sans-serif}
+main{max-width:680px;margin:auto;padding:clamp(12px,3vw,23px)}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+h1{font-size:clamp(22px,5vw,32px);letter-spacing:.06em;margin:0}header a{color:var(--muted);text-decoration:none;font-size:13px;white-space:nowrap}
+.hud{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}
+.metric{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px;text-align:center}
+.label{color:var(--muted);font-size:12px}.num{font-size:clamp(26px,7vw,36px);line-height:1.16;font-weight:800;font-variant-numeric:tabular-nums}
+#time{color:var(--green)}
+select,button{font:inherit}select{width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:10px 12px;border-radius:9px}
+.status{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin:12px 1px 7px;font-variant-numeric:tabular-nums}
+#life{font-size:20px;color:var(--red);letter-spacing:3px;line-height:1}
+.track{height:5px;border-radius:8px;background:var(--line);overflow:hidden;margin-bottom:8px}#bar{height:100%;width:100%;background:var(--green)}
+#arena{position:relative;height:clamp(300px,54dvh,480px);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#111a26;touch-action:none;user-select:none;-webkit-user-select:none}
+#arena.flash{animation:flash .22s ease-out}@keyframes flash{0%{background:#632934}100%{background:#111a26}}
+.dot{position:absolute;transform:translate(-50%,-50%);border:2px solid var(--dot);border-radius:50%;padding:0;background:var(--dot);cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+.dot:focus-visible{outline:3px solid white;outline-offset:3px}.dot[data-state="yellow"]{box-shadow:0 0 12px #ffdb4655}
+.effect{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:24px;pointer-events:none;z-index:3;text-shadow:0 2px 5px #000;animation:float .5s ease-out forwards}@keyframes float{to{opacity:0;transform:translate(-50%,-160%)}}
+.overlay{position:absolute;inset:0;z-index:5;display:grid;place-content:center;text-align:center;background:#111a26;padding:20px}
+.overlay[hidden]{display:none}.overlay h2{font-size:clamp(25px,7vw,38px);letter-spacing:.04em;margin:0 0 8px}.overlay p{line-height:1.8;color:var(--muted);font-size:14px;margin:8px 0 22px}
+#start{border:0;border-radius:10px;padding:13px 30px;background:var(--green);color:#07251a;font-weight:800;cursor:pointer;min-width:160px;margin:auto}
+.legend{display:flex;justify-content:center;gap:clamp(12px,5vw,30px);font-weight:700;font-size:14px;margin:14px 0 8px}.legend span{display:flex;gap:6px;align-items:center}.swatch{display:inline-block;width:13px;height:13px;border-radius:50%;background:currentColor}
+#stats{text-align:center;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+details{border-top:1px solid var(--line);margin-top:18px;padding-top:12px;color:var(--muted);font-size:13px;line-height:1.8}summary{cursor:pointer;color:var(--ink)}details ul{padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>MINE TAP</h1><a href="./index.html">作品一覧へ</a></header>
+<div class="hud">
+<div class="metric"><div class="label">スコア</div><div class="num" id="score">0</div></div>
+<div class="metric"><div class="label">残り時間</div><div class="num" id="time">30.0</div></div>
+<div class="metric"><div class="label">最高記録</div><div class="num" id="best">0</div></div>
+</div>
+<select id="mode" aria-label="難易度">
+<option value="normal">通常：色固定</option>
+<option value="advanced" selected>上級：双方向色変化</option>
+<option value="expert">鬼：高速色変化</option>
+</select>
+<div class="status"><strong id="level">LEVEL 1</strong><span id="count">撃破 0</span><span id="life" aria-label="ライフ 3">♥♥♥</span></div>
+<div class="track"><div id="bar"></div></div>
+<div id="arena" aria-label="ゲームフィールド">
+<div id="overlay" class="overlay"><h2 id="heading">ENDLESS FIELD</h2>
+<p id="message">緑・黄色を狙え。赤は避けろ。<br>点は途切れずに入れ替わる。<br>30秒間で最高得点を目指そう。</p>
+<button id="start" type="button">スタート</button></div>
+</div>
+<div class="legend"><span style="color:var(--green)"><i class="swatch"></i>+2点</span><span style="color:var(--yellow)"><i class="swatch"></i>+5点</span><span style="color:var(--red)"><i class="swatch"></i>−5点</span></div>
+<div id="stats">緑 0回 ／ 黄色 0回 ／ 赤 0回</div>
+<details><summary>遊び方・難易度</summary>
+<ul><li>緑と黄色は合計3個。押すと消え、赤の1個が黄色を経て緑になる。同時に新しい赤が出現する。</li><li>緑は黄色を経て赤に変化する。そのとき別の赤が黄色に変化する。円の残量が次の色までの時間を示す。</li><li>赤を押すと5点減点・ライフ1減少。3回で終了。10個撃破ごとに赤が増える（最大14個の点）。</li><li>通常は色固定（補充時のみ赤が直接緑に変わる）。上級は緑1.5〜4.5秒・黄0.8秒、鬼は緑0.7〜1.8秒・黄0.35秒。</li></ul>
+</details>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const arena=$('arena'), overlay=$('overlay'), modeSelect=$('mode');
+const palette={green:'#37d391',yellow:'#ffdb46',red:'#ff626d'};
+const settings={normal:{green:Infinity,yellow:Infinity},advanced:{green:[1500,4500],yellow:800},expert:{green:[700,1800],yellow:350}};
+const storageKey='mine-tap-endless-v1';
+let records={normal:0,advanced:0,expert:0};
+try{const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');for(const k in records)if(Number.isFinite(saved[k]))records[k]=Math.max(0,saved[k]);}catch{}
+let score=0,hits={green:0,yellow:0,red:0},points=[],active=false,deadline=0,frame=0,mode='advanced';
+const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+const kills=()=>hits.green+hits.yellow;
+function refresh(){
+  $('score').textContent=score;$('level').textContent='LEVEL '+(1+Math.floor(kills()/10));
+  $('count').textContent='撃破 '+kills();
+  $('life').textContent='♥'.repeat(3-hits.red)+'♡'.repeat(hits.red);
+  $('life').setAttribute('aria-label','ライフ '+(3-hits.red));
+  $('stats').textContent='緑 '+hits.green+'回 ／ 黄色 '+hits.yellow+'回 ／ 赤 '+hits.red+'回';
+}
+function displayTime(now){const t=Math.max(0,(deadline-now)/1000);$('time').textContent=t.toFixed(1);$('bar').style.width=t/30*100+'%';}
+function paint(p,state,now,next=null){
+  p.state=state;p.next=next;
+  const range=settings[mode].green;
+  p.duration=state==='red'||mode==='normal'?Infinity:state==='yellow'?settings[mode].yellow:range[0]+Math.random()*(range[1]-range[0]);
+  p.until=now+p.duration;
+  p.el.dataset.state=state;p.el.style.setProperty('--dot',palette[state]);
+  p.el.style.background=palette[state];
+  p.el.setAttribute('aria-label',{green:'緑 2点',yellow:'黄色 5点',red:'赤 マイナス5点'}[state]);
+}
+function activate(p,now){if(mode==='normal')paint(p,'green',now);else paint(p,'yellow',now,'green');}
+function reds(exclude=null){return points.filter(p=>p!==exclude&&p.state==='red');}
+function advance(now){
+  for(const p of points){
+    if(now<p.until)continue;
+    if(p.state==='green')paint(p,'yellow',now,'red');
+    else if(p.state==='yellow'){
+      if(p.next==='green'){paint(p,'green',now);continue;}
+      const replacement=pick(reds(p));
+      if(!replacement){paint(p,'green',now);continue;}
+      paint(p,'red',now);activate(replacement,now);
+    }
+  }
+}
+function renderTimers(now){
+  for(const p of points){
+    if(!Number.isFinite(p.duration))continue;
+    const ratio=Math.max(0,Math.min(1,(p.until-now)/p.duration)),angle=360*(1-ratio);
+    p.el.style.background='conic-gradient(#303b48 0deg '+angle+'deg,'+palette[p.state]+' '+angle+'deg 360deg)';
+  }
+}
+function tick(now){
+  if(!active)return;displayTime(now);
+  if(now>=deadline){finish(true);return;}
+  advance(now);renderTimers(now);frame=requestAnimationFrame(tick);
+}
+// Keep fixed, non-overlapping reserved cells; random jitter avoids a rigid grid.
+function layout(p){
+  const size=Math.min(p.size,arena.clientWidth/4*.72,arena.clientHeight/4*.72);
+  p.el.style.width=size+'px';p.el.style.height=size+'px';
+  p.el.style.left=p.x+'%';p.el.style.top=p.y+'%';
+}
+function addDot(state,now,avoid=-1){
+  const occupied=new Set(points.map(p=>p.slot));
+  let available=Array.from({length:16},(_,i)=>i).filter(i=>!occupied.has(i)&&i!==avoid);
+  if(!available.length)available=Array.from({length:16},(_,i)=>i).filter(i=>!occupied.has(i));
+  if(!available.length)return null;
+  const slot=pick(available);
+  const el=document.createElement('button');el.type='button';el.className='dot';
+  const p={el,slot,x:(slot%4+.5+(Math.random()-.5)*.20)*25,y:(Math.floor(slot/4)+.5+(Math.random()-.5)*.20)*25,size:Math.max(30,50-Math.floor(kills()/15)*2)};
+  paint(p,state,now);points.push(p);arena.appendChild(el);layout(p);
+  el.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();tap(p);});
+  el.addEventListener('click',e=>{if(e.detail===0)tap(p);});
+  return p;
+}
+function effect(p,value){
+  const el=document.createElement('span');el.className='effect';el.textContent=value>0?'+'+value:String(value);
+  el.style.left=p.x+'%';el.style.top=p.y+'%';el.style.color=palette[value===5?'yellow':value===2?'green':'red'];
+  arena.appendChild(el);setTimeout(()=>el.remove(),520);
+}
+function tap(p){
+  if(!active||!points.includes(p))return;
+  const now=performance.now();
+  if(now>=deadline){displayTime(now);finish(true);return;}
+  // Score the color displayed in the latest rendered frame.
+  const color=p.state;hits[color]++;
+  const value={green:2,yellow:5,red:-5}[color];score+=value;effect(p,value);
+  if(color==='red'){
+    refresh();arena.classList.remove('flash');void arena.offsetWidth;arena.classList.add('flash');
+    if(hits.red===3)finish(false);
+    return;
+  }
+  points=points.filter(q=>q!==p);p.el.remove();
+  const replacement=pick(reds());
+  if(replacement){activate(replacement,now);addDot('red',now,p.slot);}
+  else addDot('green',now,p.slot);
+  const target=Math.min(14,7+Math.floor(kills()/10));
+  while(points.length<target){if(!addDot('red',now,p.slot))break;}
+  refresh();
+}
+function clear(){for(const p of points)p.el.remove();points=[];arena.querySelectorAll('.effect').forEach(e=>e.remove());arena.classList.remove('flash');}
+function finish(timeout){
+  if(!active)return;active=false;cancelAnimationFrame(frame);clear();
+  records[mode]=Math.max(records[mode],score);
+  try{localStorage.setItem(storageKey,JSON.stringify(records));}catch{}
+  $('best').textContent=records[mode];modeSelect.disabled=false;
+  $('heading').textContent=timeout?'TIME UP':'GAME OVER';
+  $('message').innerHTML=(timeout?'時間終了！':'ライフ消滅！')+'<br>スコア：'+score+' ／ 撃破：'+kills()+'<br>緑 '+hits.green+'回　黄色 '+hits.yellow+'回　赤 '+hits.red+'回';
+  $('start').textContent='再挑戦';overlay.hidden=false;
+}
+function start(){
+  cancelAnimationFrame(frame);clear();mode=modeSelect.value;modeSelect.disabled=true;
+  score=0;hits={green:0,yellow:0,red:0};active=true;
+  const now=performance.now();deadline=now+30000;
+  overlay.hidden=true;$('best').textContent=records[mode];refresh();displayTime(now);
+  for(let i=0;i<7;i++)addDot(i<3?'green':'red',now);
+  frame=requestAnimationFrame(tick);
+}
+$('start').addEventListener('click',start);
+modeSelect.addEventListener('change',()=>{$('best').textContent=records[modeSelect.value];});
+$('best').textContent=records[modeSelect.value];
+new ResizeObserver(()=>points.forEach(layout)).observe(arena);
+</script>
+</body>
+</html>

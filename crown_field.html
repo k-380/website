@@ -25,7 +25,7 @@
 </aside>
 </div>
 <section class="panel details"><div><h3>戦場のルール</h3><p>王が倒れるか、王以外の兵士が全滅すると即敗北。戦闘開始後は操作できません。</p><p>王の半径100以内の味方兵士は被ダメージ50%減少。王自身・司令塔は対象外。効果範囲は王とともに移動します。</p><p>歩兵は矢を半減、騎兵は矢で2倍のダメージ。弓兵は射撃後に2.5秒間、移動・射撃不可。</p><p>司令塔は各陣営1基まで。攻撃も被弾もせず固定。半径80以内の味方の攻撃力を15%増加（範囲を出ると解除）。勝敗・スコアには数えません。</p><p>90秒で決着しなければ引き分け。再戦は同じ敵軍。「敵を再抽選」でランダムな新布陣に変更できます。</p><p>スコア：生存兵士数 × 100 ＋ 生存兵士の残りHP合計（王・司令塔を除く）。</p><div class="legend"><span><i></i>耐久力</span><span><i style="background:#8dc3df"></i>弓のリロード</span><span><i style="background:#f4d67c"></i>司令塔の攻撃強化</span><span><i style="background:#8ce0b3"></i>王の防御強化</span></div></div><div><h3>戦況</h3><div class="log" id="log" aria-live="polite"><div>開戦を待機中。</div></div></div></section>
-<div class="foot">オートバトル試作版 v1.6 · オフライン対応 · 同じ布陣なら同じ結果</div>
+<div class="foot">オートバトル試作版 v1.7 · オフライン対応 · 同じ布陣なら同じ結果</div>
 </main>
 <script>
 'use strict';
@@ -40,7 +40,29 @@ const TYPES={
 const $=id=>document.getElementById(id);
 const canvas=$('field'),ctx=canvas.getContext('2d');
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-let formation=[], enemy=[], enemyIndex=0, chosen='king', selected=null, phase='setup', units=[], towers=[], shots=[], fx=[], elapsed=0, simSpeed=1, paused=false, last=0, accumulator=0, drag=null, idCounter=0, result=null, campaign=null, duel=null, bestCampaign=readBestCampaign();
+let formation=[], enemy=[], enemyIndex=0, chosen='king', selected=null, phase='setup', units=[], towers=[], shots=[], fx=[], elapsed=0, simSpeed=1, paused=false, last=0, accumulator=0, drag=null, idCounter=0, result=null, campaign=null, duel=null, bestCampaign=readBestCampaign(), lastDuel=readLastDuel();
+function validSavedLayout(list,team){
+ if(!Array.isArray(list)||list.length>10||list.filter(u=>u&&u.type==='king').length!==1)return false;
+ const counts={};
+ for(const u of list){
+  if(!u||!Object.prototype.hasOwnProperty.call(TYPES,u.type)||!Number.isFinite(u.x)||!Number.isFinite(u.y))return false;
+  const d=TYPES[u.type],left=team===1?MID:0,right=team===1?W:MID;
+  if(u.x<left+d.r+5||u.x>right-d.r-5||u.y<d.r+5||u.y>H-d.r-5)return false;
+  counts[u.type]=(counts[u.type]||0)+1;if(counts[u.type]>d.max)return false;
+ }
+ return list.some(u=>u.type!=='king'&&!TYPES[u.type].facility)&&list.every((u,i)=>list.slice(i+1).every(v=>dist(u,v)>=TYPES[u.type].r+TYPES[v.type].r+3-1e-7));
+}
+function readLastDuel(){
+ try{const d=JSON.parse(localStorage.getItem('crownFieldLastDuel')||'null');return d&&validSavedLayout(d.p1,0)&&validSavedLayout(d.p2,1)?d:null;}catch{return null;}
+}
+function saveLastDuel(){
+ const copy=a=>a.map(({type,x,y})=>({type,x,y}));
+ lastDuel={p1:copy(duel.p1),p2:copy(duel.p2)};
+ try{localStorage.setItem('crownFieldLastDuel',JSON.stringify(lastDuel));}catch{}
+}
+function restoreLayout(list){return list.map(({type,x,y})=>({id:++idCounter,type,x,y}));}
+function editingTeam(){return duel&&duel.stage==='p2'?1:0;}
+function presetForEdit(){const f=baseFormation();return editingTeam()===1?f.map(u=>({...u,x:W-u.x})):f;}
 function readBestCampaign(){
  try{const b=JSON.parse(localStorage.getItem('crownFieldCampaignBest')||'null');return b&&Number.isInteger(b.wins)&&b.wins>=0&&b.wins<=CAMPAIGN_LIMIT&&Number.isFinite(b.total)&&b.total>=0?b:null;}catch{return null;}
 }
@@ -86,12 +108,14 @@ function renderUI(){const setup=phase==='setup'&&!campaign;$('phase').textConten
  $('duelExit').hidden=!duel;
  $('handoff').hidden=phase!=='handoff';
  $('formationTitle').textContent=duel?(phase==='setup'?(duel.stage==='p1'?'P1（青軍）の編成':'P2（赤軍）の編成'):'対人戦'):'自軍の編成';
- $('blueLabel').textContent=duel?(phase==='setup'&&duel.stage==='p2'?'P2 配置':'P1'):'自軍';
- $('redLabel').textContent=duel?(phase==='setup'&&duel.stage==='p2'?'P1 非公開':'P2'):'敵軍';
+ $('blueLabel').textContent=duel?'P1':'自軍';
+ $('redLabel').textContent=duel?'P2':'敵軍';
  $('start').textContent='通常対戦　▶';
  if(duel){
    $('campaignStart').disabled=true;$('newEnemy').disabled=true;$('duelStart').disabled=true;
    if(phase==='setup'){
+     if(editingTeam()===1){$('redNum').textContent=formation.filter(u=>!TYPES[u.type].facility).length;$('blueNum').textContent='?';}
+     $('hint').textContent=editingTeam()===1?'右側の赤軍陣地に配置。前回の初期布陣から調整できます。':'左側の青軍陣地に配置。前回の初期布陣から調整できます。';
      $('phase').textContent=duel.stage==='p1'?'P1 布陣':'P2 布陣';
      $('opponent').textContent='対人戦 · 相手の配置は非公開';
      $('start').textContent=duel.stage==='p1'?'P1の布陣を確定　▶':'P2の布陣を確定・開戦　▶';
@@ -104,17 +128,17 @@ function renderUI(){const setup=phase==='setup'&&!campaign;$('phase').textConten
      for(const b of document.querySelectorAll('.unit'))b.querySelector('.count').textContent='—';
    }else{
      $('opponent').textContent='対人戦 · P1（青） vs P2（赤）';
-     if(phase==='ended')$('hint').textContent='両者の布陣を再設定して対戦できます。';
+     if(phase==='ended')$('hint').textContent='前回の初期布陣を引き継いで再戦できます。';
    }
  }
 }
 for(let [type,d] of Object.entries(TYPES)){const b=document.createElement('button');b.className='unit';b.dataset.type=type;b.innerHTML='<span class="symbol">'+d.icon+'</span><span><b>'+d.name+'</b><small>'+d.desc+'</small></span><span class="count"></span>';b.onclick=()=>{chosen=type;selected=null;renderUI();};$('units').append(b);}
-function valid(type,x,y,ignore){const r=TYPES[type].r;return x>=r+5&&x<=MID-r-5&&y>=r+5&&y<=H-r-5&&formation.every(u=>u.id===ignore||Math.hypot(x-u.x,y-u.y)>=r+TYPES[u.type].r+3);}
+function valid(type,x,y,ignore){const r=TYPES[type].r,left=editingTeam()===1?MID:0,right=editingTeam()===1?W:MID;return x>=left+r+5&&x<=right-r-5&&y>=r+5&&y<=H-r-5&&formation.every(u=>u.id===ignore||Math.hypot(x-u.x,y-u.y)>=r+TYPES[u.type].r+3);}
 function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
-canvas.addEventListener('pointerdown',e=>{if(phase!=='setup'||campaign)return;const p=point(e);if(p.x>MID)return;const u=formation.slice().reverse().find(v=>dist(v,p)<TYPES[v.type].r+13);if(u){chosen=u.type;selected=u.id;drag={id:u.id,dx:u.x-p.x,dy:u.y-p.y};canvas.setPointerCapture(e.pointerId);}else if(formation.filter(v=>v.type===chosen).length<TYPES[chosen].max&&valid(chosen,p.x,p.y)){const obj={id:++idCounter,type:chosen,x:p.x,y:p.y};formation.push(obj);selected=obj.id;drag={id:obj.id,dx:0,dy:0};canvas.setPointerCapture(e.pointerId);}else{selected=null;}renderUI();});
-canvas.addEventListener('pointermove',e=>{if(!drag||phase!=='setup'||campaign)return;const p=point(e),u=formation.find(v=>v.id===drag.id);if(!u)return;const r=TYPES[u.type].r,x=clamp(p.x+drag.dx,r+5,MID-r-5),y=clamp(p.y+drag.dy,r+5,H-r-5);if(valid(u.type,x,y,u.id)){u.x=x;u.y=y;}});
+canvas.addEventListener('pointerdown',e=>{if(phase!=='setup'||campaign)return;const p=point(e);if(editingTeam()===1?p.x<MID:p.x>MID)return;const u=formation.slice().reverse().find(v=>dist(v,p)<TYPES[v.type].r+13);if(u){chosen=u.type;selected=u.id;drag={id:u.id,dx:u.x-p.x,dy:u.y-p.y};canvas.setPointerCapture(e.pointerId);}else if(formation.filter(v=>v.type===chosen).length<TYPES[chosen].max&&valid(chosen,p.x,p.y)){const obj={id:++idCounter,type:chosen,x:p.x,y:p.y};formation.push(obj);selected=obj.id;drag={id:obj.id,dx:0,dy:0};canvas.setPointerCapture(e.pointerId);}else{selected=null;}renderUI();});
+canvas.addEventListener('pointermove',e=>{if(!drag||phase!=='setup'||campaign)return;const p=point(e),u=formation.find(v=>v.id===drag.id);if(!u)return;const r=TYPES[u.type].r,x=clamp(p.x+drag.dx,(editingTeam()===1?MID:0)+r+5,(editingTeam()===1?W:MID)-r-5),y=clamp(p.y+drag.dy,r+5,H-r-5);if(valid(u.type,x,y,u.id)){u.x=x;u.y=y;}});
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,()=>drag=null);
-$('preset').onclick=()=>{formation=baseFormation();selected=null;renderUI();};$('clear').onclick=()=>{formation=[];selected=null;chosen='king';renderUI();};$('remove').onclick=()=>{formation=formation.filter(u=>u.id!==selected);selected=null;renderUI();};$('newEnemy').onclick=()=>{if(duel||phase!=='setup')return;enemyIndex++;newEnemy();renderUI();};$('start').onclick=()=>{if(duel)advanceDuel();else startBattle();};$('duelStart').onclick=beginDuel;$('handoffReady').onclick=advanceDuel;$('duelExit').onclick=()=>{if(phase!=='battle'||confirm('対人戦を中断して通常モードに戻りますか？'))resetSetup();};$('campaignStart').onclick=beginCampaign;$('pause').onclick=()=>{paused=!paused;accumulator=0;renderUI();};$('retry').onclick=()=>{if(duel){const p1=duel.p1.map(u=>({...u}));resetSetup();beginDuel(p1);}else if(campaign&&!campaign.finished&&result===0)nextCampaignRound();else resetSetup();};document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{simSpeed=Number(b.dataset.speed);document.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('active',x===b));});
+$('preset').onclick=()=>{formation=presetForEdit();selected=null;renderUI();};$('clear').onclick=()=>{formation=[];selected=null;chosen='king';renderUI();};$('remove').onclick=()=>{formation=formation.filter(u=>u.id!==selected);selected=null;renderUI();};$('newEnemy').onclick=()=>{if(duel||phase!=='setup')return;enemyIndex++;newEnemy();renderUI();};$('start').onclick=()=>{if(duel)advanceDuel();else startBattle();};$('duelStart').onclick=beginDuel;$('handoffReady').onclick=advanceDuel;$('duelExit').onclick=()=>{if(phase!=='battle'||confirm('対人戦を中断して通常モードに戻りますか？'))resetSetup();};$('campaignStart').onclick=beginCampaign;$('pause').onclick=()=>{paused=!paused;accumulator=0;renderUI();};$('retry').onclick=()=>{if(duel){resetSetup();beginDuel();}else if(campaign&&!campaign.finished&&result===0)nextCampaignRound();else resetSetup();};document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{simSpeed=Number(b.dataset.speed);document.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('active',x===b));});
 function log(message){const row=document.createElement('div');row.innerHTML='<time>'+elapsed.toFixed(1)+'s</time>'+message;$('log').prepend(row);while($('log').children.length>14)$('log').lastElementChild.remove();}
 function resetSetup(){if(duel){formation=duel.solo.map(u=>({...u}));duel=null;}campaign=null;$('retry').textContent='布陣を調整して再戦';phase='setup';paused=false;elapsed=0;accumulator=0;selected=null;drag=null;result=null;units=[];towers=[];shots=[];fx=[];$('result').classList.remove('show');$('log').innerHTML='<div>開戦を待機中。</div>';renderUI();}
 function beginCampaign(){
@@ -126,24 +150,24 @@ function nextCampaignRound(){
  if(!campaign||campaign.finished||phase!=='ended'||result!==0)return;
  enemyIndex++;newEnemy();phase='setup';$('result').classList.remove('show');startBattle();
 }
-function beginDuel(initial){
+function beginDuel(){
  if(phase!=='setup'||campaign||duel)return;
  const solo=formation.map(u=>({...u}));
  duel={solo,stage:'p1',p1:null,p2:null};
- formation=Array.isArray(initial)?initial.map(u=>({...u})):solo.map(u=>({...u}));
+ formation=lastDuel?restoreLayout(lastDuel.p1):solo.map(u=>({...u}));
  selected=null;drag=null;chosen='king';renderUI();
 }
 function advanceDuel(){
  if(!duel)return;
  if(phase==='handoff'&&duel.stage==='handoff'){
-   duel.stage='p2';formation=baseFormation();phase='setup';selected=null;drag=null;chosen='king';renderUI();return;
+   duel.stage='p2';formation=lastDuel?restoreLayout(lastDuel.p2):presetForEdit();phase='setup';selected=null;drag=null;chosen='king';renderUI();return;
  }
  if(phase!=='setup'||!formation.some(u=>u.type==='king')||!formation.some(u=>u.type!=='king'&&!TYPES[u.type].facility))return;
  if(duel.stage==='p1'){
    duel.p1=formation.map(u=>({...u}));formation=[];selected=null;drag=null;chosen='king';duel.stage='handoff';phase='handoff';renderUI();return;
  }
  if(duel.stage==='p2'){
-   duel.p2=formation.map(u=>({...u,x:W-u.x}));duel.stage='battle';startBattle();
+   duel.p2=formation.map(u=>({...u}));saveLastDuel();duel.stage='battle';startBattle();
  }
 }
 function teamName(team){return duel?(team===0?'P1':'P2'):(team===0?'自軍':'敵軍');}
@@ -220,20 +244,20 @@ function kingAura(k){
  ctx.fillStyle='#8ce0b31b';ctx.fill();ctx.strokeStyle='#8ce0b3bc';ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
 }
 function aura(t,setup=false){
- const team=setup?0:t.team;ctx.save();ctx.beginPath();ctx.arc(t.x,t.y,TOWER_RADIUS,0,Math.PI*2);
+ const team=setup?editingTeam():t.team;ctx.save();ctx.beginPath();ctx.arc(t.x,t.y,TOWER_RADIUS,0,Math.PI*2);
  ctx.fillStyle=team===0?'#f4d67c19':'#ee92731a';ctx.fill();ctx.strokeStyle=team===0?'#f4d67ca6':'#ee9273a6';ctx.lineWidth=1.5;ctx.setLineDash([7,5]);ctx.stroke();ctx.restore();
 }
 function towerShape(t,setup=false){
- const team=setup?0:t.team, col=team===0?'#8bd0fa':'#ffab96';ctx.save();ctx.translate(t.x,t.y);
+ const team=setup?editingTeam():t.team, col=team===0?'#8bd0fa':'#ffab96';ctx.save();ctx.translate(t.x,t.y);
  ctx.fillStyle='#18221d';ctx.strokeStyle=col;ctx.lineWidth=2;ctx.fillRect(-17,-17,34,34);ctx.strokeRect(-17,-17,34,34);
  ctx.fillStyle='#f4d67c';ctx.font='bold 30px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('♜',0,-1);
  ctx.font='bold 10px sans-serif';ctx.fillText('+15%',0,27);
  if(setup&&t.id===selected){ctx.strokeStyle='#fadb90';ctx.setLineDash([4,3]);ctx.strokeRect(-23,-23,46,46);}
  ctx.restore();
 }
-function shape(u,setup=false){const d=TYPES[u.type],team=setup?0:u.team,col=team===0?'#76bde7':'#ed9184',edge=team===0?'#254d75':'#743c35';ctx.save();ctx.translate(u.x,u.y);ctx.shadowColor='#10170e';ctx.shadowBlur=4;ctx.fillStyle='#17211c';ctx.beginPath();ctx.arc(1,3,d.r+2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle=edge;ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,d.r,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle=u.type==='king'?'#ffe2a1':'#f0f5e9';ctx.font='bold '+(u.type==='king'?27:23)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(d.icon,0,1);if(u.type==='king'){ctx.strokeStyle='#f4cc73';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,d.r+4,0,Math.PI*2);ctx.stroke();}if(boosted(u,setup)){ctx.strokeStyle='#f4d67c';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,d.r+5,0,Math.PI*2);ctx.stroke();}if(defended(u,setup)){ctx.strokeStyle='#8ce0b3';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,d.r+8,0,Math.PI*2);ctx.stroke();}if(setup&&u.id===selected){ctx.strokeStyle='#fadb90';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.beginPath();ctx.arc(0,0,d.r+12,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}if(!setup){let q=u.hp/d.hp;ctx.fillStyle='#162019';ctx.fillRect(-d.r,-d.r-9,d.r*2,4);ctx.fillStyle=q>.5?'#f5c778':'#ee8371';ctx.fillRect(-d.r,-d.r-9,d.r*2*q,4);if(u.type==='archer'&&u.cool>0){ctx.fillStyle='#142319';ctx.fillRect(-d.r,d.r+5,d.r*2,4);ctx.fillStyle='#8dc3df';ctx.fillRect(-d.r,d.r+5,d.r*2*(1-u.cool/d.cd),4);}}ctx.restore();}
+function shape(u,setup=false){const d=TYPES[u.type],team=setup?editingTeam():u.team,col=team===0?'#76bde7':'#ed9184',edge=team===0?'#254d75':'#743c35';ctx.save();ctx.translate(u.x,u.y);ctx.shadowColor='#10170e';ctx.shadowBlur=4;ctx.fillStyle='#17211c';ctx.beginPath();ctx.arc(1,3,d.r+2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle=edge;ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,d.r,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle=u.type==='king'?'#ffe2a1':'#f0f5e9';ctx.font='bold '+(u.type==='king'?27:23)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(d.icon,0,1);if(u.type==='king'){ctx.strokeStyle='#f4cc73';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,d.r+4,0,Math.PI*2);ctx.stroke();}if(boosted(u,setup)){ctx.strokeStyle='#f4d67c';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,d.r+5,0,Math.PI*2);ctx.stroke();}if(defended(u,setup)){ctx.strokeStyle='#8ce0b3';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,d.r+8,0,Math.PI*2);ctx.stroke();}if(setup&&u.id===selected){ctx.strokeStyle='#fadb90';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.beginPath();ctx.arc(0,0,d.r+12,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}if(!setup){let q=u.hp/d.hp;ctx.fillStyle='#162019';ctx.fillRect(-d.r,-d.r-9,d.r*2,4);ctx.fillStyle=q>.5?'#f5c778':'#ee8371';ctx.fillRect(-d.r,-d.r-9,d.r*2*q,4);if(u.type==='archer'&&u.cool>0){ctx.fillStyle='#142319';ctx.fillRect(-d.r,d.r+5,d.r*2,4);ctx.fillStyle='#8dc3df';ctx.fillRect(-d.r,d.r+5,d.r*2*(1-u.cool/d.cd),4);}}ctx.restore();}
 function draw(){ctx.fillStyle='#4e6543';ctx.fillRect(0,0,W,H);for(let y=0;y<H;y+=40)for(let x=0;x<W;x+=40){let s=((x*17+y*31)%13)/13;ctx.fillStyle='rgba(220,225,165,'+(.018+s*.035)+')';ctx.fillRect(x,y,40,40);}ctx.strokeStyle='#b1c69420';ctx.lineWidth=1;for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
-if(phase==='setup'){ctx.fillStyle='#4389be16';ctx.fillRect(0,0,MID,H);ctx.fillStyle='#243227d9';ctx.fillRect(MID,0,MID,H);ctx.strokeStyle='#e0e1bd90';ctx.setLineDash([9,8]);ctx.beginPath();ctx.moveTo(MID,0);ctx.lineTo(MID,H);ctx.stroke();ctx.setLineDash([]);ctx.textAlign='center';ctx.fillStyle='#adbdad';ctx.font='bold 17px sans-serif';ctx.fillText(duel?'相手陣 · 非公開':'敵陣 · 非公開',600,270);ctx.font='13px sans-serif';ctx.fillText('開戦時に布陣が公開されます',600,296);ctx.textAlign='left';ctx.fillStyle='#d5e5e5';ctx.font='12px sans-serif';ctx.fillText(duel?(duel.stage==='p1'?'P1 配置エリア':'P2 配置エリア'):'自軍配置エリア',12,19);const s=formation.find(u=>u.id===selected&&u.type==='archer');if(s){ctx.beginPath();ctx.arc(s.x,s.y,TYPES.archer.reach+TYPES.archer.r,0,Math.PI*2);ctx.fillStyle='#8dc3df13';ctx.fill();ctx.strokeStyle='#8dc3df80';ctx.stroke();}formation.filter(u=>u.type==='king').forEach(kingAura);formation.filter(u=>u.type==='tower').forEach(u=>aura(u,true));formation.filter(u=>u.type==='tower').forEach(u=>towerShape(u,true));formation.filter(u=>!TYPES[u.type].facility).forEach(u=>shape(u,true));}else{units.filter(u=>u.type==='king'&&u.hp>0).forEach(kingAura);towers.forEach(u=>aura(u));towers.forEach(u=>towerShape(u));for(const u of units)if(u.hp<=0){ctx.fillStyle='#26322180';ctx.beginPath();ctx.arc(u.x,u.y,6,0,Math.PI*2);ctx.fill();}units.filter(u=>u.hp>0).forEach(u=>shape(u));for(const s of shots){let a=Math.atan2(s.t.y-s.y,s.t.x-s.x);ctx.strokeStyle=s.team===0?'#e1f0ff':'#ffe1bf';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(s.x-Math.cos(a)*13,s.y-Math.sin(a)*13);ctx.lineTo(s.x,s.y);ctx.stroke();}for(const f of fx){ctx.strokeStyle='rgba(255,232,168,'+f.t*4+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,18+(1-f.t*4)*8,0,Math.PI*2);ctx.stroke();}}}
+if(phase==='setup'){const right=editingTeam()===1,ownX=right?MID:0,hiddenX=right?0:MID;ctx.fillStyle=right?'#d65c541c':'#4389be16';ctx.fillRect(ownX,0,MID,H);ctx.fillStyle='#243227d9';ctx.fillRect(hiddenX,0,MID,H);ctx.strokeStyle='#e0e1bd90';ctx.setLineDash([9,8]);ctx.beginPath();ctx.moveTo(MID,0);ctx.lineTo(MID,H);ctx.stroke();ctx.setLineDash([]);ctx.textAlign='center';ctx.fillStyle='#adbdad';ctx.font='bold 17px sans-serif';ctx.fillText(duel?'相手陣 · 非公開':'敵陣 · 非公開',hiddenX+MID/2,270);ctx.font='13px sans-serif';ctx.fillText('開戦時に布陣が公開されます',hiddenX+MID/2,296);ctx.textAlign='left';ctx.fillStyle='#d5e5e5';ctx.font='12px sans-serif';ctx.fillText(duel?(duel.stage==='p1'?'P1 配置エリア':'P2 配置エリア'):'自軍配置エリア',ownX+12,19);const s=formation.find(u=>u.id===selected&&u.type==='archer');if(s){ctx.beginPath();ctx.arc(s.x,s.y,TYPES.archer.reach+TYPES.archer.r,0,Math.PI*2);ctx.fillStyle='#8dc3df13';ctx.fill();ctx.strokeStyle='#8dc3df80';ctx.stroke();}formation.filter(u=>u.type==='king').forEach(kingAura);formation.filter(u=>u.type==='tower').forEach(u=>aura(u,true));formation.filter(u=>u.type==='tower').forEach(u=>towerShape(u,true));formation.filter(u=>!TYPES[u.type].facility).forEach(u=>shape(u,true));}else{units.filter(u=>u.type==='king'&&u.hp>0).forEach(kingAura);towers.forEach(u=>aura(u));towers.forEach(u=>towerShape(u));for(const u of units)if(u.hp<=0){ctx.fillStyle='#26322180';ctx.beginPath();ctx.arc(u.x,u.y,6,0,Math.PI*2);ctx.fill();}units.filter(u=>u.hp>0).forEach(u=>shape(u));for(const s of shots){let a=Math.atan2(s.t.y-s.y,s.t.x-s.x);ctx.strokeStyle=s.team===0?'#e1f0ff':'#ffe1bf';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(s.x-Math.cos(a)*13,s.y-Math.sin(a)*13);ctx.lineTo(s.x,s.y);ctx.stroke();}for(const f of fx){ctx.strokeStyle='rgba(255,232,168,'+f.t*4+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,18+(1-f.t*4)*8,0,Math.PI*2);ctx.stroke();}}}
 let uiTimer=0;function frame(now){const dt=last?Math.min(.1,(now-last)/1000):0;last=now;if(phase==='battle'&&!paused){accumulator+=dt*simSpeed;while(accumulator>=STEP&&phase==='battle'){tick(STEP);accumulator-=STEP;}uiTimer+=dt;if(uiTimer>.13){renderUI();uiTimer=0;}}draw();requestAnimationFrame(frame);}
 formation=baseFormation();newEnemy();renderUI();requestAnimationFrame(frame);
 </script></body></html>

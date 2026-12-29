@@ -1,0 +1,366 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#091922"><title>上陸作戦 — LANDING FIELD</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#173747,transparent 65%),#08151d;color:#eef7f6;font:14px system-ui,"Noto Sans JP",sans-serif;min-height:100svh}main{max-width:530px;padding:10px 12px 24px;margin:auto}button{border:1px solid #395462;color:inherit;background:#152e3a;border-radius:9px;cursor:pointer;min-height:38px;font:inherit;font-weight:700;padding:5px 10px;touch-action:manipulation}button:active{filter:brightness(1.32)}button:focus-visible{outline:2px solid #ffc46b}.row,header,nav,.bar{display:flex;align-items:center;gap:7px}header{justify-content:space-between;margin-bottom:10px}h1{margin:0;font-size:22px;letter-spacing:.09em;line-height:1.15}small{font:700 9px monospace;color:#84c9d9;letter-spacing:.16em}nav{gap:2px;padding:3px;background:#081b25;border-radius:10px}nav button,.speeds button{border:0;background:none;font-size:13px;color:#9fb7c3;min-height:32px}button.on{background:#245265;color:#cff6ff;box-shadow:inset 0 0 0 1px #478397}#help{border-radius:50%;width:34px;min-height:34px;font-size:17px;padding:0}.bar{font-weight:bold;font-size:13px;justify-content:space-between;padding:0 2px 7px}.blue{color:#7fd8ff}.red{color:#ff9486}.gold{color:#ffd286}#clock{font:700 16px monospace;letter-spacing:1px}#field{display:block;width:100%;aspect-ratio:560/734;touch-action:none}#board{position:relative;overflow:hidden;border-radius:13px;border:1px solid #47717b;background:#123b53;box-shadow:0 8px 24px #0003}#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#07192491;padding:12px;text-align:center}#overlay.pass{background:#0e2835}#overlay article{width:100%;max-width:328px;padding:20px 13px;border:1px solid #54727a;border-radius:14px;background:#0b212ded;box-shadow:0 10px 30px #001c}h2{font-size:22px;margin:4px 0 10px}p{line-height:1.65;margin:7px 0;color:#c5d9df}#dock{margin-top:9px}#info{display:flex;gap:8px;align-items:center;min-height:46px;line-height:1.45}#info strong{font-size:15px}#info span{font-size:12px;color:#b2c8d2}#info canvas{width:36px;height:44px}#cargo{margin-left:auto;display:flex;gap:4px}#cargo button{font-size:12px;padding:5px 9px}#hint{text-align:center;font-size:12px;color:#b5ccd5;margin:5px 0 9px}.controls{display:flex;gap:7px;margin-top:7px}.primary{background:linear-gradient(#ffda8d,#f4b453);color:#232219;border-color:#f7cb73;min-height:46px;font-size:16px;flex:1;letter-spacing:.05em}#overlay .primary{width:100%;margin-top:12px}#legend{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:5px 0}#legend button{display:flex;align-items:center;gap:5px;justify-content:center;font-size:12px;padding:1px 0}#legend canvas{width:28px;height:36px}.speeds{display:flex;gap:4px;align-items:center}.speeds button{min-width:42px;min-height:39px}.score{padding:9px 2px;border-top:1px solid #36525f;font-size:13px;display:flex;justify-content:space-between;gap:4px}footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:#83a0ad;font:11px monospace}footer button{font-size:12px;min-height:32px;background:none;border:0;color:#b5cbd4}dialog{border:1px solid #51717f;background:#0f2733;color:white;max-width:min(94vw,430px);border-radius:14px;padding:18px}dialog::backdrop{background:#020d15bf}dialog button{width:100%;margin-top:10px}#guide>div{display:flex;align-items:center;gap:7px;font-size:12px}#guide canvas{width:32px;height:38px}#guide b{min-width:67px}#guide p{font-size:13px} [hidden]{display:none!important}@media(min-width:600px){main{max-width:clamp(410px,59vh,570px)}}@media(max-width:360px){main{padding:7px}nav button{padding:4px 7px}h1{font-size:19px}.controls button{padding:4px 8px}#cargo button{padding:3px 5px}}
+#view{display:flex;align-items:center;gap:9px;margin:5px 0}#view button{font-size:12px;min-height:34px;white-space:nowrap}#pan{flex:1;min-width:0;accent-color:#78d4e9;height:30px}#wide{font-size:12px;color:#a8c6d5;flex:1;text-align:right}
+</style>
+<main><header><div><h1>上陸作戦</h1><small>LANDING FIELD</small></div><div class="row"><nav><button id="cpu">CPU戦</button><button id="pvp">対人戦</button></nav><button id="help" aria-label="遊び方">？</button></div></header>
+<div class="bar"><div id="left"></div><div id="clock"></div><div id="right"></div></div>
+<div id="board"><canvas id="field" width="1120" height="1468" aria-label="上が防御側の陸地、下が攻撃側の海域"></canvas><div id="overlay" hidden></div></div>
+<div id="dock"><div id="edit"><div id="view"><button id="zoom">＋ 拡大配置</button><span id="wide">全体表示　560 × 734</span><input id="pan" type="range" min="0" max="100" value="50" aria-label="拡大位置を左右に移動" hidden></div><div id="info"></div><div id="legend"></div><div id="hint"></div><div class="controls"><button id="shuffle">自動配置</button><button id="undo">元に戻す</button><button id="go" class="primary">開戦 ▶</button></div></div>
+<div id="watch" hidden><div class="bar"><span id="land"></span><span id="hp"></span></div><div class="row" style="justify-content:space-between"><div class="speeds" id="rates"></div><button id="pause">一時停止</button></div><p id="event"></p></div></div>
+<footer><span>LANDING FIELD　v0.14</span><button id="reset">最初から</button></footer></main>
+<dialog id="rules"><h2>遊び方</h2><div id="guide"></div><form method="dialog"><button>閉じる</button></form></dialog>
+<dialog id="confirm"><h2>対戦をやり直しますか？</h2><p>今の配置とスコアはリセットされます。</p><form method="dialog"><button value="no">戻る</button><button class="primary" value="yes">やり直す</button></form></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),C=$('field'),g=C.getContext('2d'),W=560,H=734;
+g.scale(2,2);
+const D={bb:['戦艦',180,31,365,46,5,4],dd:['駆逐艦',100,48,150,7,1.2,2],boat:['上陸艇',68,23,0,0,1,4],hq:['司令部',250,0,0,0,1,1],gun:['沿岸砲',100,0,240,35,2.8,3],pill:['トーチカ',100,0,125,22,1.3,3],at:['対戦車砲',80,0,150,28,2,2],inf:['歩兵',45,32,70,12,1,4],tank:['戦車',110,16,110,26,3,2]};const keys=[['bb','dd','boat'],['hq','gun','pill','at','inf','tank']];
+D.wire=['鉄条網',1,0,0,0,0,3];keys[1].push('wire');
+const capacity=type=>type==='inf'?4:2;
+const roles={wire:'両軍の歩兵が迂回・戦車は通過',bb:'射程365・単発・装填5秒',dd:'射程150・3連射・装填1.2秒',boat:'歩兵は司令部のみ攻撃',hq:'10秒ごとに歩兵1部隊を増援',gun:'海上の艦艇を攻撃',pill:'歩兵への威力1.5倍',at:'戦車への威力3倍',inf:'足の速い近距離部隊',tank:'高耐久・低速・装填3秒'};
+const rand=Math.random,range=(a,b)=>a+rand()*(b-a),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),sea=u=>!u.s&&keys[0].includes(u.k);
+const rgb=['#76d9ff','#ff8b72'],dark=['#144d84','#922f2b'];
+function rect(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function poly(c,col,...pts){c.fillStyle=col;c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.closePath();c.fill()}
+function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+function line(c,x,y,X,Y,col,w=1){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
+function label(c,str,x,y,size=12,col='white'){c.fillStyle=col;c.font='bold '+size+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(str,x,y)}
+function badge(c,x,y,w,h,bg){c.fillStyle=bg;c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,5);c.fill()}
+function surface(w,h){let a=document.createElement('canvas');a.width=w;a.height=h;return a}
+let seed=12627;function pr(){seed=seed*16807%2147483647;return seed/2147483647}
+const OFFSHORE_LINE=511, SEA_START=OFFSHORE_LINE+29;
+const shore=x=>341+Math.sin(x*.024)*8+Math.cos(x*.057)*3+Math.sin(x*.143)*1.6;
+const map=surface(W*2,H*2),m=map.getContext('2d');m.scale(2,2);
+let grad=m.createLinearGradient(0,335,0,H);['#9edac6','#42bcb8','#198eaa','#156487','#113e63'].forEach((v,i)=>grad.addColorStop([0,.18,.39,.69,1][i],v));rect(m,0,0,W,H,grad);
+for(let x=0;x<W;x++){let y=Math.floor(shore(x));for(let [d,col] of [[36,'#bce4ce'],[32,'#e5d199'],[27,'#f7dfaa'],[18,'#eed098'],[2,'#cfb375'],[-2,'#a2b16a'],[-7,'#739855'],[-11,'#548358']])rect(m,x,0,1,y+d,col)}
+for(let i=0;i<8700;i++){let x=pr()*W,y=pr()*H;rect(m,x,y,1+pr()*(y>375?13:4),1+pr()*2,pr()<.5?'#fffaaf16':'#082b3515')}
+for(let i=0;i<40;i++){let x=pr()*W,y=pr()*311;for(let j=0;j<18;j++)dot(m,x+pr()*32,y+pr()*14,pr()*9,'#b2c6690d')}
+function tree(x,y,r){dot(m,x+2,y+4,r,'#223d3577');for(let i=0;i<5;i++){let a=i*1.26;let X=Math.round(x+Math.cos(a)*r*.53),Y=Math.round(y+Math.sin(a)*r*.53);dot(m,X,Y,r*.7,'#234c3e');dot(m,X-1,Y-2,r*.56,'#397052');rect(m,X-3,Y-5,4,2,'#74a453')}dot(m,x,y-3,r*.6,'#588951')}
+for(let i=0;i<100;i++){let x=pr()*W;tree(x,pr()*16-4,5+pr()*9);if(i%2===0)tree(pr()<.5?pr()*17:W-pr()*17,pr()*312,6+pr()*8)}
+for(let x of [15,39,510,534,548]){let y=shore(x)+3;line(m,x,y,x-5,y-20,'#684e38',3);for(let i=0;i<8;i++){let a=i*.8;poly(m,i%2?'#2a674b':'#48884c',x-5,y-20,x-5+Math.cos(a+.5)*10,y-22+Math.sin(a+.5)*10,x-5+Math.cos(a)*17,y-19+Math.sin(a)*14)}}
+for(let i=0;i<130;i++){let x=pr()*W,y=shore(x)+pr()*31;rect(m,x,y,pr()*3+1,1,'#91664166')}
+for(let x=0;x<=W;x+=40)line(m,x,0,x,H,'#e6fffc12');for(let y=0;y<H;y+=40)line(m,0,y,W,y,'#e6fffc12');
+const ripples=Array.from({length:182},()=>[pr()*W,389+pr()*345,pr()*6,pr()*10+3]);
+function terrain(time){
+g.drawImage(map,0,0,W,H);
+for(let [x,y,a,w] of ripples){let Y=y+Math.sin(a+time)*2;line(g,x,Y,x+w,Y,'rgba(190,250,255,'+(.14+.12*Math.sin(a+time*1.9))+')',1.3)}
+for(let j=0;j<3;j++){let p=(time*.26+j/3)%1;g.globalAlpha=Math.sin(p*Math.PI)*.8;for(let x=0;x<W;x+=2){let y=shore(x)+45-p*18+Math.sin(x*.08+time)*1.9;rect(g,x,y,2,1.5+Math.sin(x*14+j)*1.2,'#f4ffed');if(x%8===0)rect(g,x,y+3,3,1,'#ffffff99')}}g.globalAlpha=1;
+}
+// Pixel-art sprites, shared by the map and unit key.
+function sprite(c,k,s,a=0){
+const ink='#102632',hi='#f4fbf5',grey='#a8bec2',lo='#536674',b=rgb[s],d=dark[s],R=(...p)=>rect(c,...p),P=(...p)=>poly(c,...p);
+c.save();c.rotate(a);
+if(k==='bb'||k==='dd'){
+let w=k==='bb'?11:7,h=k==='bb'?23:19;
+for(let [o,col] of [[0,ink],[2,b],[4,lo]]){let t=w-o;P(col,0,-h+o,t,-h+13,t,h-5,t-3,h-o,-t+3,h-o,-t,h-5,-t,-h+13)}
+R(-w+3,-7,3,h+2,grey);R(-4,-6,8,14,d);R(-4,-5,8,5,hi);R(-3,-2,6,2,d);R(-2,2,4,5,ink);R(-1,2,3,2,grey);
+for(let y of k==='bb'?[-10,12]:[-9]){R(-4,y-2,8,6,ink);R(-3,y-2,6,4,grey);for(let x of k==='bb'?[-2,1]:[0])R(x,y-7,1.5,6,hi)}
+R(-w+3,h-5,2*w-6,3,b)
+}else if(k==='boat'){
+R(-12,-14,24,30,ink);R(-10,-12,20,26,b);R(-7,-10,14,20,d);R(-6,-8,12,16,lo);R(-11,-14,22,5,grey);for(let x=-9;x<11;x+=4)R(x,-13,2,3,lo);R(-6,9,12,4,hi);R(-4,10,8,2,ink);
+}else if(k==='hq'){
+R(-15,-8,30,21,ink);R(-13,-7,26,17,grey);R(-15,-7,30,5,d);R(-12,-9,24,5,b);R(-4,2,8,11,ink);for(let x of [-11,7])R(x,0,4,4,d);R(-4,-23,2,15,ink);R(-2,-23,14,9,b);R(-2,-17,14,3,d);R(3,-21,3,4,hi);
+}else if(k==='inf'){
+for(let x of [-7,2])R(x,5,5,8,ink);R(-9,-3,18,12,ink);R(-7,-2,14,8,d);R(-7,0,14,3,b);R(-6,-8,12,8,'#ffdea1');R(-9,-12,18,8,ink);R(-6,-14,12,4,ink);R(-7,-10,14,4,b);R(-4,-12,8,3,b);R(-10,-6,20,2,d);R(5,-2,4,14,ink);R(6,4,2,8,grey)
+}else if(k==='tank'){
+for(let x of [-13,7]){R(x,-12,6,24,ink);for(let y=-10;y<12;y+=5)R(x+1,y,4,2,lo)}R(-8,-11,16,22,d);R(-8,-9,16,15,b);R(-6,-6,12,13,ink);R(-4,-4,8,9,d);R(-2,1,4,18,ink);R(-1,2,2,16,hi);R(-4,-5,5,3,hi)
+}else if(k==='pill'){
+P(ink,-16,10,-16,-2,-10,-11,10,-11,16,-2,16,10);R(-14,0,28,8,lo);R(-10,-9,20,6,b);R(-13,-5,26,5,grey);R(-11,0,22,5,ink);R(-5,1,10,2,b)
+}else if(k==='gun'){
+dot(c,0,0,14,ink);dot(c,0,0,12,lo);R(-10,-9,20,15,d);R(-9,-8,18,10,b);R(-6,-6,12,4,hi);for(let x of [-6,1]){R(x,1,5,18,ink);R(x+1,1,2,16,grey)}
+}else{
+for(let x of [-13,7])R(x,-5,6,14,ink);P(ink,-12,-10,12,-10,8,7,-8,7);R(-10,-8,20,9,b);R(-8,-4,16,6,d);R(-3,0,6,19,ink);R(-1,1,2,16,hi);R(-4,14,8,4,lo)
+}c.restore()
+}
+function icon(k,s){let cv=surface(72,88),c=cv.getContext('2d');c.translate(36,44);c.scale(1.8,1.8);if(k==='wire')fence(c,0,0,false,true);else sprite(c,k,s);return cv}
+let phase,mode='cpu',round,side,forms,sel,units,t,shots,fx,landed,results,speed=1,paused=false,acc=0,undo=[],drag=null,tm=0,dirty=false;
+const hq=()=>units.find(u=>u.k==='hq'),name=i=>mode==='cpu'?['あなた','CPU'][i]:'P'+(i+1);
+function maxHP(k,s){return D[k][1]*(!s&&k==='inf'?2.8:!s&&k==='tank'?1.30:1)}
+function make(k,s,x,y,cargo='inf'){return {k,s,x,y,cargo,hp:maxHP(k,s),cd:range(.3,1.2),a:0,flash:0}}
+// Horizontal wire sections. Keep a clearance around each section for infantry.
+const HALF=56,PAD=10,DEPTH=13;
+let barriers=[],corners=[],routes=[];
+function spaceOK(a,b){
+ if(a.k!=='wire'&&b.k!=='wire')return dist(a,b)>=(a.s?37:50);
+ let x=Math.abs(a.x-b.x),y=Math.abs(a.y-b.y);
+ if(a.k===b.k)return y>=36||x>=144||(y===0&&x>=112);
+ return Math.hypot(Math.max(0,x-HALF),y)>=25;
+}
+function wireSetup(a,mix){
+ for(let i=0;i<3;i++){
+  let w=make('wire',1,168+i*112,188);
+  if(mix){
+   let best=-Infinity;
+   for(let j=0;j<250;j++){
+    let pos={k:'wire',x:Math.round(range(65,495)),y:Math.round(range(76,294))};
+    if(!a.every(v=>spaceOK(pos,v)))continue;
+    let score=rand()*150-Math.abs(pos.x-280)*.4-Math.abs(pos.y-190)*.2;
+    if(score>best){best=score;Object.assign(w,pos)}
+   }
+   if(best===-Infinity){
+    outer:for(let y=65;y<=295;y+=5)for(let x=65;x<=495;x+=5){
+     let pos={k:'wire',x,y};if(a.every(v=>spaceOK(pos,v))){Object.assign(w,pos);break outer}
+    }
+   }
+  }
+  a.push(w);
+ }
+}
+function fence(c,x,y,selected,mini=false){
+ c.save();c.translate(x,y);if(mini)c.scale(.31,.82);
+ if(selected){badge(c,0,0,121,26,'#ffd87c50');c.strokeStyle='#ffe38c';c.lineWidth=2;c.strokeRect(-60,-13,120,26)}
+ for(let d of [-4,4]){line(c,-56,d,56,d,'#132532',4);line(c,-56,d,56,d,'#e0dccc',1.5)}
+ for(let j=-56;j<56;j+=14){
+  line(c,j,-7,j+14,7,'#17212b',3);line(c,j,7,j+14,-7,'#17212b',3);
+  line(c,j,-7,j+14,7,'#f6edcf',1.2);line(c,j,7,j+14,-7,'#f6edcf',1.2)
+ }
+ for(let j=-56;j<=56;j+=28){rect(c,j-2.5,-10,5,20,'#17212b');rect(c,j-1.5,-9,3,6,'#ff9578')}
+ c.restore()
+}
+function pickDist(v,p){return v.k==='wire'?Math.hypot(Math.max(0,Math.abs(p.x-v.x)-HALF),p.y-v.y)*1.45:dist(v,p)}
+function blocked(a,b){
+ for(let r of barriers){
+  if(Math.max(a.x,b.x)<=r.l||Math.min(a.x,b.x)>=r.r||Math.max(a.y,b.y)<=r.t||Math.min(a.y,b.y)>=r.b)continue;
+  let dx=b.x-a.x,dy=b.y-a.y;
+  if(!dx||!dy)return true;
+  let x1=(r.l-a.x)/dx,x2=(r.r-a.x)/dx,y1=(r.t-a.y)/dy,y2=(r.b-a.y)/dy;
+  if(Math.max(0,Math.min(x1,x2),Math.min(y1,y2))<Math.min(1,Math.max(x1,x2),Math.max(y1,y2))-1e-10)return true;
+ }
+ return false
+}
+function setBarriers(army){
+ barriers=[];corners=[];
+ for(let w of army.filter(u=>u.k==='wire').sort((a,b)=>a.y-b.y||a.x-b.x)){
+  let l=w.x-HALF-PAD,r=w.x+HALF+PAD,t=w.y-DEPTH,b=w.y+DEPTH,last=barriers.at(-1);
+  if(last&&t===last.t&&l<=last.r)last.r=r;
+  else barriers.push({l,r,t,b})
+ }
+ for(let r of barriers)for(let x of [r.l-1,r.r+1])if(x>=15&&x<=W-15)for(let y of [r.t-1,r.b+1])corners.push({x,y});
+ routes=corners.map(a=>corners.map(b=>blocked(a,b)?Infinity:dist(a,b)));
+ for(let k=0;k<corners.length;k++)for(let row of routes)for(let j=0;j<row.length;j++)row[j]=Math.min(row[j],row[k]+routes[k][j]);
+}
+function waypoint(u,p){
+ if(!blocked(u,p))return p;
+ // A tank can itself stand in the obstacle. Approach the nearer edge to fire.
+ for(let r of barriers)if(p.x>r.l&&p.x<r.r&&p.y>r.t&&p.y<r.b)p={x:p.x,y:u.y<(r.t+r.b)/2?r.t-1:r.b+1};
+ if(!blocked(u,p))return p;
+ let costs=corners.map(q=>blocked(q,p)?Infinity:dist(q,p)),best=Infinity,next=u;
+ for(let i=0;i<corners.length;i++){
+  let q=corners[i],d=dist(u,q);if(d<.001||blocked(u,q))continue;
+  for(let j=0;j<corners.length;j++){
+   let cost=d+routes[i][j]+costs[j];
+   if(cost<best-1e-7){best=cost;next=q}
+  }
+ }
+ return next
+}
+
+function arrange(s,mix){
+let a=[],style=mix?Math.floor(rand()*3):0,mirror=rand()<.5&&mix;
+let rows=s?[['hq',30,[W/2]],['tank',105,[135,425]],['at',158,[211,349]],['inf',218,[76,214,346,484]],['pill',268,[143,280,417]],['gun',309,[71,280,489]]]:[['boat',562,[76,210,350,484]],['dd',621,[136,424]],['bb',680,Array.from({length:D.bb[6]},(_,i)=>W*(i+.5)/D.bb[6])]];
+for(let [k,y,xs] of rows)xs.forEach((x,i)=>{
+if(k==='hq'){a.push(make(k,s,x,y));return}
+let X=style===1?x*.78+12:x;
+if(mirror)X=W-X;
+let u=make(k,s,X,y,(mix?rand()<.58:i%2)?'tank':'inf');
+if(mix)for(let n=0;n<80;n++){let px=clamp(X+range(-49,49),23,W-23),py=clamp(y+range(-42,42),s?31:SEA_START,s?312:H-31);if(a.every(v=>dist(v,{x:px,y:py})>(s?37:49))){u.x=px;u.y=py;break}}
+if(a.some(v=>dist(v,u)<(s?37:50)))for(let n=0;n<200;n++){u.x=range(25,W-25);u.y=s?range(33,310):range(SEA_START,H-34);if(a.every(v=>dist(v,u)>(s?37:50)))break}
+a.push(u)
+});if(s)wireSetup(a,mix);return a}
+function begin(){results=[];round=0;dirty=false;prepare()}
+const REINFORCE_INTERVAL=10;
+let nextReinforcement;
+function prepare(){setBarriers([]);nextReinforcement=REINFORCE_INTERVAL;zoomed=false;phase='place';side=mode==='cpu'?round:0;forms=[0,1].map(s=>arrange(s,mode==='cpu'&&s!==side));sel=0;undo=[];units=[];shots=[];fx=[];drag=null;acc=0;t=0;landed=0;paused=false;ui()}
+function save(){undo.push([forms[side].map(u=>({...u})),sel]);if(undo.length>50)undo.shift();dirty=true}
+function ask(m){if(m===mode&&m!=='reset')return;let run=()=>{if(m!=='reset')mode=m;begin()};if(!dirty&&phase==='place'&&!round)return run();let d=$('confirm'),old=paused;paused=true;d.returnValue='';d.onclose=()=>{paused=old;if(d.returnValue==='yes')run()};d.showModal()}
+$('reset').onclick=()=>ask('reset');for(let id of ['cpu','pvp'])$(id).onclick=()=>ask(id);
+$('shuffle').onclick=()=>{save();forms[side]=arrange(side,true);centerSelected();ui()};
+$('undo').onclick=()=>{if(!undo.length)return;[forms[side],sel]=undo.pop();centerSelected();ui()};
+function action(parent,txt,fn,cls=''){let b=document.createElement('button');b.textContent=txt;b.onclick=fn;b.className=cls;parent.append(b);return b}
+function panel(title,body,btn,fn){
+let o=$('overlay');o.hidden=false;o.className=phase==='pass'?'pass':'';o.innerHTML='<article><small>ROUND 0'+(round+1)+' / 02</small><h2>'+title+'</h2>'+body+'</article>';action(o.firstChild,btn,fn,'primary')}
+function ui(){
+let edit=phase==='place',battle=phase==='battle';
+$('cpu').className=mode==='cpu'?'on':'';$('pvp').className=mode==='pvp'?'on':'';
+$('edit').hidden=!edit;$('watch').hidden=!battle;$('overlay').hidden=true;
+$('left').textContent='第'+(round+1)+'戦 / 2';$('clock').textContent=edit?'布陣中':phase==='pass'?'交代':battle?'00:00':'戦闘終了';
+$('right').className=edit?(side?'red':'blue'):'gold';$('right').textContent=edit?name(side^round)+(side?'・防御':'・攻撃'):name(round)+' 攻撃';
+if(!edit)zoomed=false;
+if(edit){
+$('zoom').textContent=zoomed?'− 全体表示':'＋ 拡大配置';
+$('pan').hidden=!zoomed;$('wide').hidden=zoomed;
+let a=forms[side],u=a[sel],k=u.k,info=$('info');info.replaceChildren(icon(k,side));
+let el=document.createElement('div');el.innerHTML='<strong>'+D[k][0]+(k==='hq'?'（固定）':' '+(a.filter(v=>v.k===k).indexOf(u)+1))+'</strong><br><span>'+roles[k]+'</span>';info.append(el);
+if(k==='boat'){let bar=document.createElement('div');bar.id='cargo';info.append(bar);for(let type of ['inf','tank'])action(bar,D[type][0]+'×'+capacity(type),()=>{save();u.cargo=type;ui()},type===u.cargo?'on':'')}
+let key=$('legend');key.replaceChildren();for(let v of keys[side]){let b=action(key,D[v][0]+' ×'+D[v][6],()=>{let i=a.findIndex((q,j)=>q.k===v&&j>sel);sel=k===v&&i>=0?i:a.findIndex(q=>q.k===v);centerSelected();ui()},v===k?'on':'');b.prepend(icon(v,side))}
+$('undo').disabled=!undo.length;$('undo').style.opacity=undo.length?1:.5;
+$('go').textContent=mode==='pvp'&&!side?'配置確定 ▶':'開戦 ▶';
+$('hint').textContent=k==='wire'?'鉄条網は端を近づけると横につながります。':k==='hq'?'司令部は防御側の最後方中央に固定されています。ほかの駒を選択してください。':'駒をドラッグ、または駒を選んで移動先をタップ';
+}
+if(battle){$('pause').textContent=paused?'再開 ▶':'一時停止';$('rates').replaceChildren();for(let n of [1,2,4])action($('rates'),n+'×',()=>{speed=n;ui()},n===speed?'on':'');hud()}
+if(phase==='pass')draw();if(phase==='pass')panel(name(1^round)+' に交代','<p>端末を防御側に渡してください。<br>攻撃側の配置は開戦まで非公開です。</p>','防御側の配置を開始',()=>{side=1;undo=[];sel=0;phase='place';ui()});
+if(phase==='done'){
+let r=results[round],title=r.win?'司令部を攻略':'防衛成功';if(round){let diff=results[0].score-r.score;title=diff===0?'引き分け':name(diff>0?0:1)+' の勝利'}
+panel(title,'<p>'+r.reason+'　'+r.time+'秒<br>上陸 '+landed+' 部隊 ／ 司令部HP '+Math.ceil(hq().hp)+'</p>'+results.map((v,i)=>'<div class="score"><b>'+name(i)+' 攻撃</b><span>'+(v.win?'攻略成功':'攻略失敗')+'</span><b class="gold">'+v.score+' 点</b></div>').join('')+(!round?'<p>次は '+name(1)+' が攻撃します。</p>':''),round?'もう一度対戦':'攻守交代へ',()=>{if(round)begin();else{round=1;prepare()}})
+}}
+$('go').onclick=()=>{if(phase!=='place')return;dirty=true;drag=null;if(mode==='pvp'&&!side){phase='pass';ui();return}setBarriers(forms[1]);units=forms.flat().filter(u=>u.k!=='wire').map(u=>({...u}));phase='battle';$('event').textContent='上陸艇は開戦の2秒後に出発します。';ui()};
+$('pause').onclick=()=>{paused=!paused;ui()};
+$('help').onclick=()=>{let old=paused;paused=true;$('rules').onclose=()=>{paused=old};$('rules').showModal()};
+$('guide').innerHTML='<p>攻守を交代して2戦。各自の攻撃時の得点を比べます。CPU戦はあなたが先攻。対人戦はスマホを交代で使います。</p><p>青は100秒以内に地上部隊で司令部を破壊すると攻略成功。赤は上陸阻止、地上部隊の全滅、または時間切れで防衛成功。司令部は防御側の最後方中央に固定され、海上からは攻撃できません。戦艦は1発46の長射程砲を使用。駆逐艦は近くの敵を左から右へ掃射し、1発7の砲弾を3連射します。敵が1体なら集中射撃します。命中は1発ごとに判定します。防御側の司令部からは開戦10秒後から10秒ごとに歩兵が1部隊ずつ出撃します。</p><p>防御側は鉄条網3区画をドラッグで移動できます。端を近づけると横につながります。両軍の歩兵は迂回し、戦車と砲弾は通過します。鉄条網は破壊されません。</p><p>攻撃側は黄色の破線より下の沖合に配置します。開戦後は海岸まで進めます。拡大配置ではスライダーで左右に移動できます。開戦時は全体表示に戻ります。駒を選んで移動。上陸艇は開戦2秒後に出発。戦車の砲弾はトーチカに命中すると一撃で破壊します。各艇に歩兵4部隊または戦車2部隊を搭載できます。上陸した歩兵はほかの敵を無視して司令部だけを目指し、攻撃します。攻撃側の上陸部隊は防御側の同兵種より攻撃力と耐久力が高くなっています。開戦後は自動進行。遠いほど命中率が下がります。緑の円は選択中の射程です。</p>';
+for(let s of [0,1])for(let k of keys[s]){let d=document.createElement('div');d.innerHTML='<b>'+D[k][0]+'</b>'+roles[k];d.prepend(icon(k,s));$('guide').append(d)}
+$('guide').insertAdjacentHTML('beforeend','<p>攻略成功は1万点＋残り秒数×10。失敗時は司令部に与えたダメージ×10＋上陸部隊数×10＋撃破数。四捨五入後の同点は引き分け。背景の木や岩は移動に影響しません。</p>');
+let zoomed=false;
+function camera(){
+ if(!zoomed||phase!=='place')return {x:0,y:0,z:1};
+ const z=1.65;
+ return {x:(W-W/z)*Number($('pan').value)/100,y:side?0:H-H/z,z}
+}
+function centerSelected(){
+ if(!zoomed)return;
+ let w=W/1.65;
+ $('pan').value=Math.round(100*clamp((forms[side][sel].x-w/2)/(W-w),0,1));
+}
+$('zoom').onclick=()=>{zoomed=!zoomed;centerSelected();ui()};
+function point(e){let b=C.getBoundingClientRect();let v=camera();return{x:v.x+(e.clientX-b.left)*W/b.width/v.z,y:v.y+(e.clientY-b.top)*H/b.height/v.z}}
+function relocate(p){let a=forms[side],u=a[sel],z={x:clamp(p.x,22,W-22),y:clamp(p.y,side?30:SEA_START,side?314:H-31)};
+if(u.k==='hq')return false;
+z.k=u.k;z.s=side;
+if(u.k==='wire'){
+ z.x=clamp(z.x,65,W-65);z.y=clamp(z.y,65,295);
+ for(let v of a)if(v!==u&&v.k==='wire'&&Math.abs(z.y-v.y)<18&&Math.abs(Math.abs(z.x-v.x)-112)<22){
+  let x=v.x+Math.sign(z.x-v.x)*112;
+  if(x>=65&&x<=W-65){z.x=x;z.y=v.y;break}
+ }
+}
+if(a.some(v=>v!==u&&!spaceOK(z,v)))return false;
+if(dist(z,u)<1)return true;if(!drag.saved){save();drag.saved=true}Object.assign(u,z);return true}
+C.onpointerdown=e=>{if(phase!=='place'||drag)return;let p=point(e),a=forms[side],u=a.reduce((v,w)=>pickDist(v,p)<pickDist(w,p)?v:w);if(side&&p.y>337)return;
+if(!side&&p.y<OFFSHORE_LINE){$('hint').textContent='攻撃側は黄色の破線より下の沖合に配置してください';return}C.setPointerCapture(e.pointerId);drag={id:e.pointerId,p};if(pickDist(u,p)<(side?25:30))sel=a.indexOf(u);else if(!relocate(p))drag.blocked=true;ui()};
+C.onpointermove=e=>{if(phase!=='place'||drag?.id!==e.pointerId)return;let p=point(e);if(dist(p,drag.p)>3)drag.blocked=!relocate(p)};
+C.onpointerup=C.onpointercancel=e=>{if(drag?.id!==e.pointerId)return;let blocked=drag.blocked;drag=null;if(phase==='place'){ui();if(blocked&&forms[side][sel].k!=='hq')$('hint').textContent='ほかの駒から少し離して配置してください'}};
+function emit(x,y,k,count=0){fx.push({x,y,k,count,age:0,d:k==='blast'?1:k==='land'||k==='reinforce'?1.1:.45,a:rand()*6})}
+function move(u,x,y,dt){
+if(u.k==='inf'&&barriers.length){let p=waypoint(u,{x,y});x=p.x;y=p.y}
+let dx=x-u.x,dy=y-u.y,d=Math.hypot(dx,dy);if(!d||!D[u.k][2])return;let f=Math.min(1,D[u.k][2]*dt/d);u.x+=dx*f;u.y+=dy*f;u.moving=true;if(sea(u))u.a+= (clamp(Math.atan2(dx,-dy),-.8,.8)-u.a)*dt*4}
+function finish(reason){let h=hq(),win=h.hp<=0,score=Math.round(win?10000+(100-t)*10:(250-h.hp)*10+landed*10+units.filter(u=>u.s&&u.hp<=0).length);results.push({win,score,time:t.toFixed(1),reason});phase='done';ui()}
+function hud(){$('clock').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');$('land').textContent='上陸 '+landed+' / '+forms[0].reduce((n,u)=>n+(u.k==='boat'?capacity(u.cargo):0),0)+' 部隊';$('hp').textContent='司令部 HP '+Math.ceil(hq().hp)+' / 250'}
+function step(dt){
+t=Math.min(100,t+dt);for(let v of fx)v.age+=dt;fx=fx.filter(v=>v.age<v.d);
+for(let u of [...units]){
+if(u.hp<=0)continue;let k=u.k,d=D[k];u.flash=Math.max(0,u.flash-dt);u.moving=false;u.cd-=dt;
+if(u.entry){move(u,u.x,316,dt);if(u.y<=317)u.entry=false;continue}
+if(k==='boat'){if(t<2)continue;let yy=shore(u.x)+33;move(u,u.x,yy,dt);if(u.y<=yy+.1){u.hp=0;let count=capacity(u.cargo);landed+=count;emit(u.x,u.y,'land',count);
+for(let i=0;i<count;i++){
+ const x=clamp(u.x,28,W-28)+(i%2?13:-13),y=yy-12-22*Math.floor(i/2);
+ units.push({...make(u.cargo,0,x,y),entry:true});
+}
+$('event').textContent=D[u.cargo][0]+'が'+count+'部隊、上陸しました。'}continue}
+if(k==='hq')continue;
+let tar=null,best=Infinity;
+for(let v of units){if(v.hp<=0||v.s===u.s)continue;
+if(!u.s&&k==='inf'&&v.k!=='hq')continue;
+if(sea(u)&&v.k==='hq'||(k==='gun')!==sea(v))continue;
+let r=dist(u,v),cost=r;
+if(k==='gun'&&v.k==='boat'||k==='at'&&v.k==='tank'||k==='pill'&&v.k==='inf')cost*=.61;
+if(!u.s&&!sea(u)&&v.k==='hq')cost*=.63;
+if(!d[2]&&r>d[3])continue;
+if(sea(u)&&v.y<400-d[3])continue;
+if(cost<best){best=cost;tar=v}}
+if(k==='dd'&&u.burst&&(!tar||dist(u,tar)>d[3])){u.burst=0;u.cd=d[5]}
+if(!tar)continue;
+let r=dist(u,tar);if(r>d[3]*.84)move(u,tar.x,sea(u)?Math.max(400,tar.y):Math.min(320,tar.y),dt);
+if(r<=d[3]&&u.cd<=1e-8){
+let spread=0;
+if(k==='dd'){
+ const index=u.burst||0;
+ const group=units.filter(v=>v.hp>0&&v.s!==u.s&&v.k!=='hq'&&!sea(v)&&dist(u,v)<=d[3]&&dist(tar,v)<=62).sort((a,b)=>a.x-b.x);
+ if(group.length)tar=index===0?group[0]:index===2?group[group.length-1]:tar;
+ r=dist(u,tar);spread=index-1;
+ u.burst=(index+1)%3;u.cd=u.burst ? .125 : d[5];
+}else u.cd=d[5];
+let hit=rand()<.92-.55*r/d[3],power=(k==='tank'&&tar.k==='pill')?maxHP(tar.k,tar.s):d[4]*(!u.s&&k==='inf'?1.8:!u.s&&k==='tank'?1.25:1)*(k==='at'&&tar.k==='tank'?3:k==='pill'&&tar.k==='inf'?1.5:1);
+shots.push({x:u.x,y:u.y,spray:k==='dd',spread,xx:tar.x+(hit?0:range(13,26)*(spread|| (rand()<.5?-1:1))),yy:tar.y+(hit?0:range(-20,20)),tar,hit,power,p:0,d:.16+r/480,big:k==='bb'||k==='gun'});emit(u.x,u.y,'flash')
+}}
+for(let v of shots){v.p+=dt/v.d;if(v.p<1)continue;let u=v.tar;
+if(v.hit&&u.hp>0){u.hp=Math.max(0,u.hp-v.power);u.flash=.16;emit(u.x,u.y,u.hp?'spark':'blast');if(!u.hp)$('event').textContent=(u.s?'防御側':'攻撃側')+'の'+D[u.k][0]+(sea(u)?'が沈没。':'を撃破。')}
+else emit(v.xx,v.yy,v.yy>365?'water':'dust')}
+shots=shots.filter(v=>v.p<1);
+let live=units.filter(u=>u.hp>0);
+for(let i=0;i<live.length;i++)for(let j=0;j<i;j++){
+let a=live[i],b=live[j],r=dist(a,b),min=sea(a)?26:21;if(r>=min||sea(a)!==sea(b))continue;
+let dx=(a.x-b.x)/(r||1),dy=(a.y-b.y)/(r||1);if(!r)dx=1;
+for(let u of [a,b]){if(!D[u.k][2]||u.entry||u.k==='boat')continue;let f=(u===a?1:-1)*(min-r)*.48;let pos={x:clamp(u.x+dx*f,15,W-15),y:clamp(u.y+dy*f,sea(u)?400:20,sea(u)?H-24:320)};
+if(u.k!=='inf'||!blocked(u,pos))Object.assign(u,pos)}}
+if(!hq().hp)finish('司令部陥落');else if(!live.some(u=>!u.s&&(!sea(u)||u.k==='boat'))&&!shots.some(v=>v.tar.k==='hq'))finish(landed?'上陸部隊全滅':'上陸阻止');else if(t>=100-1e-8)finish('時間切れ');
+else if(t+1e-8>=nextReinforcement){
+ const base=hq();
+ let spawn=null,clearance=-1;
+ for(let radius of [32,50,70,94]){
+  for(let j=0;j<16;j++){
+   let angle=j*Math.PI/8,x=base.x+radius*Math.sin(angle),y=base.y+radius*Math.cos(angle);
+   if(x<16||x>W-16||y<20||y>320||blocked(base,{x,y}))continue;
+   let gap=Math.min(...live.map(u=>dist(u,{x,y})));
+   if(gap>clearance){spawn={x,y};clearance=gap}
+   if(clearance>=30)break;
+  }
+  if(clearance>=30)break;
+ }
+ if(!spawn){for(let y=20;y<=320;y+=10)for(let x=15;x<=W-15;x+=10){let p={x,y};if(!blocked(p,p)&&(!spawn||dist(base,p)<dist(base,spawn)))spawn=p}}
+ units.push(make('inf',1,spawn.x,spawn.y));
+ emit(spawn.x,spawn.y,'reinforce');
+ $('event').textContent='司令部から歩兵1部隊が出撃しました。';
+ nextReinforcement+=REINFORCE_INTERVAL;
+}
+}
+function drawUnit(u,chosen){
+if(u.k==='wire'){fence(g,u.x,u.y,chosen);return}
+let x=u.x,y=u.y,k=u.k,s=u.s,ship=sea(u),sc=phase==='place'?1.15:.99;
+g.save();g.translate(x,y);
+if(chosen){g.strokeStyle='#ffde81';g.lineWidth=2;g.beginPath();g.arc(0,0,23+Math.sin(tm*4),0,7);g.stroke();dot(g,0,0,22,'#ffed8f22')}
+if(ship&&u.moving){g.save();g.rotate(u.a);for(let j of [-1,1])for(let i=0;i<8;i++){let q=(i/8+t*1.3)%1;dot(g,j*(6+q*10),9+q*26,2-q,'rgba(202,249,255,'+(1-q)*.6+')')}g.restore()}
+g.scale(sc,sc);if(ship)g.translate(0,Math.sin(tm*2+x)*1.1);if(k==='inf'&&u.moving)g.translate(Math.sin(t*15),Math.sin(t*22));
+g.fillStyle='#051a2a65';g.beginPath();g.ellipse(2,4,ship?12:15,ship?18:11,0,0,7);g.fill();
+sprite(g,k,s,u.a+(k==='tank'&&!s?Math.PI:0));
+if(k==='boat'){badge(g,0,0,17,17,u.cargo==='inf'?'#17416a':'#67421d');label(g,u.cargo==='inf'?'歩':'戦',0,0,13,u.cargo==='inf'?'#eefaff':'#ffdb82')}
+if(u.flash>0)dot(g,0,0,14,'#ffefb795');
+if(phase!=='place'){let Y=k==='bb'?26:21;rect(g,-14,Y,28,4,'#0a202a');rect(g,-13,Y+1,26*u.hp/maxHP(k,s),2,u.hp<maxHP(k,s)*.25?'#ffca56':rgb[s])}
+g.restore()}
+function effect(v){let p=v.age/v.d;g.save();g.translate(v.k==='land'?clamp(v.x,30,W-30):v.x,v.y);g.globalAlpha=1-p;
+if(v.k==='flash')dot(g,0,0,7*(1-p),'#fff4af');
+else if(v.k==='reinforce'){let x=clamp(v.x,45,W-45)-v.x,y=v.y<58?32+p*12:-29-p*12;badge(g,x,y,87,24,'#552426');label(g,'歩兵 +1',x,y,15,'#ffd6b5')}
+else if(v.k==='land'){badge(g,0,-30-p*16,54,21,'#102f3e');label(g,'上陸 +'+v.count,0,-30-p*16,12,'#b8fbf8')}
+else{let water=v.k==='water',boom=v.k==='blast',r=boom?33:16;
+g.beginPath();g.arc(0,0,r*Math.sqrt(p),0,7);g.lineWidth=2;g.strokeStyle=water?'#c6f7ff':'#ffe1a5';g.stroke();
+for(let i=0;i<10;i++){let a=v.a+i*2.4,q=r*p*(.5+i%4*.22);dot(g,Math.cos(a)*q,Math.sin(a)*q-p*(water?16:9),boom?4+p*4:2.5,water?'#ddfcff':v.k==='dust'?'#b9a279':p>.46?'#474a4a':i%2?'#ff9a44':'#ffe897')}}
+g.restore()}
+function draw(){
+let view=camera();g.setTransform(2*view.z,0,0,2*view.z,-2*view.z*view.x,-2*view.z*view.y);
+if(phase==='pass'){rect(g,0,0,W,H,'#0e2835');return}
+terrain(tm);
+if(phase==='place'){
+let a=forms[side],u=a[sel],Y=side?565:165;
+rect(g,0,side?395:0,W,side?H-395:323,'#071b2852');
+badge(g,W/2,Y,216,65,'#102631dc');label(g,(side?'攻撃':'防御')+'側の布陣は非公開',W/2,Y-10,18,'#f2f5e7');label(g,'開戦時に公開',W/2,Y+14,15,'#a1c0c7');
+if(!side){
+ for(let x=0;x<W;x+=2){let y=shore(x)+36;rect(g,x,y,2,OFFSHORE_LINE-y,'#0a233856')}
+}
+g.save();g.setLineDash([7,5]);let lim=side?327:OFFSHORE_LINE;line(g,0,lim,W,lim,side?'#fff8ccad':'#ffda78',2);
+if(D[u.k][3]){g.beginPath();g.arc(u.x,u.y,D[u.k][3],0,7);g.fillStyle='#a5ffd412';g.fill();g.strokeStyle='#b9fbd6bb';g.stroke()}
+for(let q of a)if(q.k==='boat'){let y=shore(q.x)+33;line(g,q.x,q.y-17,q.x,y,'#d4ffffae',1.4);poly(g,'#effff8',q.x,y-4,q.x-5,y+4,q.x+5,y+4)}
+g.restore();
+if(!side){let mid=view.x+W/(2*view.z);badge(g,mid,OFFSHORE_LINE-26,191,34,'#0a2338ed');label(g,'▼ ここから沖合に配置',mid,OFFSHORE_LINE-26,16,'#ffdb83')}
+for(let q of a)if(q!==u)drawUnit(q,false);drawUnit(u,true)
+}else{
+for(let w of forms[1])if(w.k==='wire')drawUnit(w,false);
+for(let u of units)if(u.hp>0)drawUnit(u,false);
+for(let v of shots){let x=v.hit?v.tar.x:v.xx,y=v.hit?v.tar.y:v.yy;
+let pos=p=>[v.x+(x-v.x)*p+(v.spread||0)*Math.sin(p*Math.PI)*9,v.y+(y-v.y)*p-Math.sin(p*Math.PI)*(v.big?21:6)];
+let [X,Y]=pos(v.p);line(g,...pos(Math.max(0,v.p-.2)),X,Y,v.spray?'#ffef99e0':'#ffcf7599',v.big?2.5:1.3);dot(g,X,Y,v.big?3:1.9,'#fff2b0')}
+for(let v of fx)effect(v)
+}}
+let last=0;function frame(ms){let dt=Math.min(.1,(ms-last)/1000||0);last=ms;
+if(!paused){tm+=dt;if(phase==='battle'){acc+=dt*speed;while(acc>=.025&&phase==='battle'){step(.025);acc-=.025}if(phase==='battle')hud()}if(phase!=='pass')draw()}
+requestAnimationFrame(frame)}
+begin();requestAnimationFrame(frame);
+</script></html>

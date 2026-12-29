@@ -18,7 +18,7 @@ g.scale(2,2);
 const D={bb:['戦艦',180,31,365,46,5,4],dd:['駆逐艦',100,48,150,7,1.2,2],boat:['上陸艇',68,23,0,0,1,4],hq:['司令部',250,0,0,0,1,1],gun:['沿岸砲',100,0,240,35,2.8,3],pill:['トーチカ',100,0,125,22,1.3,3],at:['対戦車砲',80,0,150,28,2,2],inf:['歩兵',45,32,70,12,1,4],tank:['戦車',110,16,110,26,3,2]};const keys=[['bb','dd','boat'],['hq','gun','pill','at','inf','tank']];
 D.wire=['鉄条網',1,0,0,0,0,3];keys[1].push('wire');
 const capacity=type=>type==='inf'?4:2;
-const roles={wire:'両軍の歩兵が迂回・戦車は通過',bb:'射程365・単発・装填5秒',dd:'射程150・3連射・装填1.2秒',boat:'歩兵は司令部のみ攻撃',hq:'10秒ごとに歩兵1部隊を増援',gun:'海上の艦艇を攻撃',pill:'歩兵への威力1.5倍',at:'戦車への威力3倍',inf:'足の速い近距離部隊',tank:'高耐久・低速・装填3秒'};
+const roles={wire:'両軍の歩兵が迂回・戦車は通過',bb:'射程365・単発・装填5秒',dd:'射程150・3連射・装填1.2秒',boat:'歩兵は司令部のみ攻撃',hq:'10秒ごとに歩兵1部隊を増援',gun:'海上の艦艇を攻撃',pill:'歩兵への威力1.5倍',at:'戦車への威力3倍',inf:'足の速い近距離部隊',tank:'射程内の味方歩兵の攻守3倍'};
 const rand=Math.random,range=(a,b)=>a+rand()*(b-a),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),sea=u=>!u.s&&keys[0].includes(u.k);
 const rgb=['#76d9ff','#ff8b72'],dark=['#144d84','#922f2b'];
 function rect(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
@@ -76,6 +76,10 @@ for(let x of [-13,7])R(x,-5,6,14,ink);P(ink,-12,-10,12,-10,8,7,-8,7);R(-10,-8,20
 function icon(k,s){let cv=surface(72,88),c=cv.getContext('2d');c.translate(36,44);c.scale(1.8,1.8);if(k==='wire')fence(c,0,0,false,true);else sprite(c,k,s);return cv}
 let phase,mode='cpu',round,side,forms,sel,units,t,shots,fx,landed,results,speed=1,paused=false,acc=0,undo=[],drag=null,tm=0,dirty=false;
 const hq=()=>units.find(u=>u.k==='hq'),name=i=>mode==='cpu'?['あなた','CPU'][i]:'P'+(i+1);
+const SUPPORT_RADIUS=D.tank[3];
+function tankSupport(u,army=units){
+ return u.k==='inf'&&army.some(v=>v.k==='tank'&&v.s===u.s&&v.hp>0&&dist(u,v)<=SUPPORT_RADIUS)?3:1;
+}
 function maxHP(k,s){return D[k][1]*(!s&&k==='inf'?2.8:!s&&k==='tank'?1.30:1)}
 function make(k,s,x,y,cargo='inf'){return {k,s,x,y,cargo,hp:maxHP(k,s),cd:range(.3,1.2),a:0,flash:0}}
 // Horizontal wire sections. Keep a clearance around each section for infantry.
@@ -207,7 +211,7 @@ panel(title,'<p>'+r.reason+'　'+r.time+'秒<br>上陸 '+landed+' 部隊 ／ 司
 $('go').onclick=()=>{if(phase!=='place')return;dirty=true;drag=null;if(mode==='pvp'&&!side){phase='pass';ui();return}setBarriers(forms[1]);units=forms.flat().filter(u=>u.k!=='wire').map(u=>({...u}));phase='battle';$('event').textContent='上陸艇は開戦の2秒後に出発します。';ui()};
 $('pause').onclick=()=>{paused=!paused;ui()};
 $('help').onclick=()=>{let old=paused;paused=true;$('rules').onclose=()=>{paused=old};$('rules').showModal()};
-$('guide').innerHTML='<p>攻守を交代して2戦。各自の攻撃時の得点を比べます。CPU戦はあなたが先攻。対人戦はスマホを交代で使います。</p><p>青は100秒以内に地上部隊で司令部を破壊すると攻略成功。赤は上陸阻止、地上部隊の全滅、または時間切れで防衛成功。司令部は防御側の最後方中央に固定され、海上からは攻撃できません。戦艦は1発46の長射程砲を使用。駆逐艦は近くの敵を左から右へ掃射し、1発7の砲弾を3連射します。敵が1体なら集中射撃します。命中は1発ごとに判定します。防御側の司令部からは開戦10秒後から10秒ごとに歩兵が1部隊ずつ出撃します。</p><p>防御側は鉄条網3区画をドラッグで移動できます。端を近づけると横につながります。両軍の歩兵は迂回し、戦車と砲弾は通過します。鉄条網は破壊されません。</p><p>攻撃側は黄色の破線より下の沖合に配置します。開戦後は海岸まで進めます。拡大配置ではスライダーで左右に移動できます。開戦時は全体表示に戻ります。駒を選んで移動。上陸艇は開戦2秒後に出発。戦車の砲弾はトーチカに命中すると一撃で破壊します。各艇に歩兵4部隊または戦車2部隊を搭載できます。上陸した歩兵はほかの敵を無視して司令部だけを目指し、攻撃します。攻撃側の上陸部隊は防御側の同兵種より攻撃力と耐久力が高くなっています。開戦後は自動進行。遠いほど命中率が下がります。緑の円は選択中の射程です。</p>';
+$('guide').innerHTML='<p>攻守を交代して2戦。各自の攻撃時の得点を比べます。CPU戦はあなたが先攻。対人戦はスマホを交代で使います。</p><p>青は100秒以内に地上部隊で司令部を破壊すると攻略成功。赤は上陸阻止、地上部隊の全滅、または時間切れで防衛成功。司令部は防御側の最後方中央に固定され、海上からは攻撃できません。戦艦は1発46の長射程砲を使用。駆逐艦は近くの敵を左から右へ掃射し、1発7の砲弾を3連射します。敵が1体なら集中射撃します。命中は1発ごとに判定します。防御側の司令部からは開戦10秒後から10秒ごとに歩兵が1部隊ずつ出撃します。</p><p>防御側は鉄条網3区画をドラッグで移動できます。端を近づけると横につながります。両軍の歩兵は迂回し、戦車と砲弾は通過します。鉄条網は破壊されません。</p><p>攻撃側は黄色の破線より下の沖合に配置します。開戦後は海岸まで進めます。拡大配置ではスライダーで左右に移動できます。開戦時は全体表示に戻ります。駒を選んで移動。上陸艇は開戦2秒後に出発。戦車の砲弾はトーチカに命中すると一撃で破壊します。両軍とも戦車の射程内（半径'+SUPPORT_RADIUS+'）の味方歩兵には金色の×3が付き、発射時の攻撃力が3倍、着弾時の被ダメージが1/3になります。複数の戦車による効果は重複しません。各艇に歩兵4部隊または戦車2部隊を搭載できます。上陸した歩兵はほかの敵を無視して司令部だけを目指し、攻撃します。攻撃側の上陸部隊は防御側の同兵種より攻撃力と耐久力が高くなっています。開戦後は自動進行。遠いほど命中率が下がります。緑の円は選択中の射程です。</p>';
 for(let s of [0,1])for(let k of keys[s]){let d=document.createElement('div');d.innerHTML='<b>'+D[k][0]+'</b>'+roles[k];d.prepend(icon(k,s));$('guide').append(d)}
 $('guide').insertAdjacentHTML('beforeend','<p>攻略成功は1万点＋残り秒数×10。失敗時は司令部に与えたダメージ×10＋上陸部隊数×10＋撃破数。四捨五入後の同点は引き分け。背景の木や岩は移動に影響しません。</p>');
 let zoomed=false;
@@ -280,10 +284,11 @@ if(k==='dd'){
  u.burst=(index+1)%3;u.cd=u.burst ? .125 : d[5];
 }else u.cd=d[5];
 let hit=rand()<.92-.55*r/d[3],power=(k==='tank'&&tar.k==='pill')?maxHP(tar.k,tar.s):d[4]*(!u.s&&k==='inf'?1.8:!u.s&&k==='tank'?1.25:1)*(k==='at'&&tar.k==='tank'?3:k==='pill'&&tar.k==='inf'?1.5:1);
+power*=tankSupport(u);
 shots.push({x:u.x,y:u.y,spray:k==='dd',spread,xx:tar.x+(hit?0:range(13,26)*(spread|| (rand()<.5?-1:1))),yy:tar.y+(hit?0:range(-20,20)),tar,hit,power,p:0,d:.16+r/480,big:k==='bb'||k==='gun'});emit(u.x,u.y,'flash')
 }}
 for(let v of shots){v.p+=dt/v.d;if(v.p<1)continue;let u=v.tar;
-if(v.hit&&u.hp>0){u.hp=Math.max(0,u.hp-v.power);u.flash=.16;emit(u.x,u.y,u.hp?'spark':'blast');if(!u.hp)$('event').textContent=(u.s?'防御側':'攻撃側')+'の'+D[u.k][0]+(sea(u)?'が沈没。':'を撃破。')}
+if(v.hit&&u.hp>0){u.hp=Math.max(0,u.hp-v.power/tankSupport(u));u.flash=.16;emit(u.x,u.y,u.hp?'spark':'blast');if(!u.hp)$('event').textContent=(u.s?'防御側':'攻撃側')+'の'+D[u.k][0]+(sea(u)?'が沈没。':'を撃破。')}
 else emit(v.xx,v.yy,v.yy>365?'water':'dust')}
 shots=shots.filter(v=>v.p<1);
 let live=units.filter(u=>u.hp>0);
@@ -323,6 +328,7 @@ g.scale(sc,sc);if(ship)g.translate(0,Math.sin(tm*2+x)*1.1);if(k==='inf'&&u.movin
 g.fillStyle='#051a2a65';g.beginPath();g.ellipse(2,4,ship?12:15,ship?18:11,0,0,7);g.fill();
 sprite(g,k,s,u.a+(k==='tank'&&!s?Math.PI:0));
 if(k==='boat'){badge(g,0,0,17,17,u.cargo==='inf'?'#17416a':'#67421d');label(g,u.cargo==='inf'?'歩':'戦',0,0,13,u.cargo==='inf'?'#eefaff':'#ffdb82')}
+if(tankSupport(u,phase==='place'?forms[side]:units)===3){badge(g,11,-15,23,15,'#493512');label(g,'×3',11,-15,12,'#ffe180')}
 if(u.flash>0)dot(g,0,0,14,'#ffefb795');
 if(phase!=='place'){let Y=k==='bb'?26:21;rect(g,-14,Y,28,4,'#0a202a');rect(g,-13,Y+1,26*u.hp/maxHP(k,s),2,u.hp<maxHP(k,s)*.25?'#ffca56':rgb[s])}
 g.restore()}
